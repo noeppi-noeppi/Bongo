@@ -3,7 +3,7 @@ package io.github.noeppi_noeppi.mods.bongo.event;
 import io.github.noeppi_noeppi.mods.bongo.Bongo;
 import io.github.noeppi_noeppi.mods.bongo.data.Team;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 
 public class BongoWinEvent extends Event {
     

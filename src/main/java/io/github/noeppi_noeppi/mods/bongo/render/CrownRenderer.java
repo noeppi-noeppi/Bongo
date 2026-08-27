@@ -15,9 +15,9 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import javax.annotation.Nonnull;
@@ -26,7 +26,7 @@ import java.util.Map;
 @SuppressWarnings("SameParameterValue")
 public class CrownRenderer extends RenderLayer<Player, EntityModel<Player>> {
 
-    public static final ResourceLocation CROWN_TEXTURE = new ResourceLocation(BongoMod.getInstance().modid, "textures/player/crown.png");
+    public static final ResourceLocation CROWN_TEXTURE = ResourceLocation.fromNamespaceAndPath(BongoMod.getInstance().modid, "textures/player/crown.png");
     public static final RenderType CROWN_TYPE = RenderType.entityCutout(CROWN_TEXTURE);
 
     public CrownRenderer(RenderLayerParent<Player, EntityModel<Player>> entityRenderer) {
@@ -87,20 +87,19 @@ public class CrownRenderer extends RenderLayer<Player, EntityModel<Player>> {
     private void renderSprite(PoseStack poseStack, MultiBufferSource buffer, double x, double y, double width, double height, float alpha, int overlay) {
         VertexConsumer vertex = buffer.getBuffer(CROWN_TYPE);
         Matrix4f model = poseStack.last().pose();
-        Matrix3f normal = poseStack.last().normal();
         int light = LightTexture.pack(15, 15);
-        vertex.vertex(model, (float) x, (float) (y + height), 0.0F).color(1.0F, 1.0F, 1.0F, alpha).uv(0, 1).overlayCoords(overlay).uv2(light).normal(normal, 1.0F, 0.0F, 0.0F).endVertex();
-        vertex.vertex(model, (float) (x + width), (float) (y + height), 0.0F).color(1.0F, 1.0F, 1.0F, alpha).uv(1, 1).overlayCoords(overlay).uv2(light).normal(normal, 1.0F, 0.0F, 0.0F).endVertex();
-        vertex.vertex(model, (float) (x + width), (float) y, 0.0F).color(1.0F, 1.0F, 1.0F, alpha).uv(1, 0).overlayCoords(overlay).uv2(light).normal(normal, 1.0F, 0.0F, 0.0F).endVertex();
-        vertex.vertex(model, (float) x, (float) y, 0.0F).color(1.0F, 1.0F, 1.0F, alpha).uv(0, 0).overlayCoords(overlay).uv2(light).normal(normal, 1.0F, 0.0F, 0.0F).endVertex();
+        vertex.addVertex(model, (float) x, (float) (y + height), 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(0, 1).setOverlay(overlay).setLight(light).setNormal(poseStack.last(), 1.0F, 0.0F, 0.0F);
+        vertex.addVertex(model, (float) (x + width), (float) (y + height), 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(1, 1).setOverlay(overlay).setLight(light).setNormal(poseStack.last(), 1.0F, 0.0F, 0.0F);
+        vertex.addVertex(model, (float) (x + width), (float) y, 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(1, 0).setOverlay(overlay).setLight(light).setNormal(poseStack.last(), 1.0F, 0.0F, 0.0F);
+        vertex.addVertex(model, (float) x, (float) y, 0.0F).setColor(1.0F, 1.0F, 1.0F, alpha).setUv(0, 0).setOverlay(overlay).setLight(light).setNormal(poseStack.last(), 1.0F, 0.0F, 0.0F);
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void register() {
         try {
-            Map<String, EntityRenderer<? extends Player>> skinMap = Minecraft.getInstance().getEntityRenderDispatcher().getSkinMap();
-            if (skinMap.get("default") instanceof LivingEntityRenderer render) render.addLayer(new CrownRenderer((RenderLayerParent<Player, EntityModel<Player>>) render));
-            if (skinMap.get("slim") instanceof LivingEntityRenderer render) render.addLayer(new CrownRenderer((RenderLayerParent<Player, EntityModel<Player>>) render));
+            Map<PlayerSkin.Model, EntityRenderer<? extends Player>> skinMap = Minecraft.getInstance().getEntityRenderDispatcher().getSkinMap();
+            if (skinMap.get(PlayerSkin.Model.WIDE) instanceof LivingEntityRenderer render) render.addLayer(new CrownRenderer((RenderLayerParent<Player, EntityModel<Player>>) render));
+            if (skinMap.get(PlayerSkin.Model.SLIM) instanceof LivingEntityRenderer render) render.addLayer(new CrownRenderer((RenderLayerParent<Player, EntityModel<Player>>) render));
         } catch (Exception e) {
             // Just in case
             e.printStackTrace();

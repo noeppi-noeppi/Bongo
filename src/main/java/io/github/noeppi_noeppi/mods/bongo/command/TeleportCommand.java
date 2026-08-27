@@ -36,10 +36,7 @@ public class TeleportCommand implements Command<CommandSourceStack> {
         }
 
         if (team.consumeTeleport()) {
-            if (player.level() != target.level()) {
-                player.changeDimension(target.serverLevel());
-            }
-            player.teleportTo(target.getX(), target.getY(), target.getZ());
+            player.teleportTo(target.serverLevel(), target.getX(), target.getY(), target.getZ(), player.getYRot(), player.getXRot());
             Util.broadcastTeam(player.level(), team, Component.translatable("bongo.cmd.tp.success", player.getDisplayName(), target.getDisplayName()));
         } else {
             throw new SimpleCommandExceptionType(Component.translatable("bongo.cmd.tp.noleft")).create();

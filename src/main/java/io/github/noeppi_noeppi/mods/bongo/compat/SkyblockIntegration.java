@@ -15,17 +15,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.*;
 
 public class SkyblockIntegration {
 
     public static void init() {
-        MinecraftForge.EVENT_BUS.register(new SkyblockIntegration.Events());
+        NeoForge.EVENT_BUS.register(new SkyblockIntegration.Events());
     }
 
     public static void setup() {
@@ -62,7 +62,7 @@ public class SkyblockIntegration {
         }
         
         @SubscribeEvent(priority = EventPriority.HIGH)
-        public void livingHurt(LivingHurtEvent event) {
+        public void livingHurt(LivingIncomingDamageEvent event) {
             if (event.getEntity() instanceof ServerPlayer player && event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                     && event.getEntity().getY() < event.getEntity().level().getMinBuildHeight()
                     && Level.OVERWORLD.equals(event.getEntity().level().dimension())) {

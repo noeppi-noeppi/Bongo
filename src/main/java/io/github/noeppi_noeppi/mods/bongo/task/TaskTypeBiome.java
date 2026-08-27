@@ -13,8 +13,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import javax.annotation.Nullable;
 import java.util.Comparator;
@@ -26,7 +26,7 @@ public class TaskTypeBiome implements TaskType<ResourceLocation> {
 
     public static final TaskTypeBiome INSTANCE = new TaskTypeBiome();
 
-    private static final ResourceLocation FALLBACK_TEXTURE = new ResourceLocation("minecraft", "textures/icon/biome/forest.png");
+    private static final ResourceLocation FALLBACK_TEXTURE = ResourceLocation.withDefaultNamespace("textures/icon/biome/forest.png");
 
     private TaskTypeBiome() {
 
@@ -94,7 +94,7 @@ public class TaskTypeBiome implements TaskType<ResourceLocation> {
     public void renderSlotContent(Minecraft mc, GuiGraphics graphics, ResourceLocation element, boolean bigBongo) {
         ResourceLocation biomeTexture;
         if (element != null) {
-            biomeTexture = new ResourceLocation(element.getNamespace(), "textures/icon/biome/" + element.getPath() + ".png");
+            biomeTexture = ResourceLocation.fromNamespaceAndPath(element.getNamespace(), "textures/icon/biome/" + element.getPath() + ".png");
         } else {
             biomeTexture = FALLBACK_TEXTURE;
         }

@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,9 +15,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.moddingx.libx.render.ClientTickHandler;
 
 import javax.annotation.Nullable;
@@ -29,7 +29,7 @@ public class TaskTypeEntity extends RegistryTaskType<EntityType<?>> {
 
     private TaskTypeEntity() {
         //noinspection unchecked
-        super((Class<EntityType<?>>) (Class<?>) EntityType.class, ForgeRegistries.ENTITY_TYPES);
+        super((Class<EntityType<?>>) (Class<?>) EntityType.class, BuiltInRegistries.ENTITY_TYPE);
     }
 
     @Override
@@ -50,7 +50,7 @@ public class TaskTypeEntity extends RegistryTaskType<EntityType<?>> {
     @Override
     public Stream<EntityType<?>> listElements(MinecraftServer server, @Nullable ServerPlayer player) {
         if (player == null) {
-            return ForgeRegistries.ENTITY_TYPES.getValues().stream().filter(type -> type.canSummon() && type.getCategory() != MobCategory.MISC);
+            return BuiltInRegistries.ENTITY_TYPE.stream().filter(type -> type.canSummon() && type.getCategory() != MobCategory.MISC);
         } else {
             return player.getCommandSenderWorld().getEntities(player, new AABB(player.getX() - 10, player.getY() - 5, player.getZ() - 10, player.getX() + 10, player.getY() + 5, player.getZ() + 10)).stream().<EntityType<?>>map(Entity::getType).collect(Collectors.toSet()).stream();
         }
@@ -67,10 +67,9 @@ public class TaskTypeEntity extends RegistryTaskType<EntityType<?>> {
     @Override
     @OnlyIn(Dist.CLIENT)
     public void renderSlotContent(Minecraft mc, GuiGraphics graphics, EntityType<?> element, boolean bigBongo) {
-        @SuppressWarnings("unchecked")
-        EntityRenderer<Entity> render = (EntityRenderer<Entity>) mc.getEntityRenderDispatcher().renderers.get(element);
-        if (render != null) {
-            Entity entity = RenderEntityCache.getRenderEntity(mc, element);
+        Entity entity = RenderEntityCache.getRenderEntity(mc, element);
+        if (entity != null) {
+            EntityRenderer<? super Entity> render = mc.getEntityRenderDispatcher().getRenderer(entity);
             AABB bb = entity.getBoundingBoxForCulling();
             float scale = (float) Math.min(Math.min(8d / bb.getXsize(), 16d / bb.getYsize()), 8d / bb.getZsize());
             graphics.pose().translate(8, 16, 50);

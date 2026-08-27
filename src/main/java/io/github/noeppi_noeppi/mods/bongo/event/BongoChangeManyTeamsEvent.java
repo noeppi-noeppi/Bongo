@@ -3,7 +3,8 @@ package io.github.noeppi_noeppi.mods.bongo.event;
 import io.github.noeppi_noeppi.mods.bongo.Bongo;
 import io.github.noeppi_noeppi.mods.bongo.data.Team;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import java.util.Set;
 
@@ -12,7 +13,7 @@ import java.util.Set;
  * many players at once. If the event is canceled, the players won't change team;
  * Use setFailureMessage to adjust the failure message if the event is canceled.
  */
-public class BongoChangeManyTeamsEvent extends Event { 
+public class BongoChangeManyTeamsEvent extends Event implements ICancellableEvent {
     
     private final Bongo bongo;
     private final Set<Team> teamsToAssign;
@@ -40,8 +41,4 @@ public class BongoChangeManyTeamsEvent extends Event {
         this.failureMessage = failureMessage;
     }
 
-    @Override
-    public boolean isCancelable() {
-        return true;
-    }
 }

@@ -12,8 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandlerModifiable;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -24,8 +24,8 @@ public class Team {
     private final Bongo bongo;
     public final DyeColor color;
 
-    private int completed;
-    private int locked;
+    private final BitSet completed;
+    private final BitSet locked;
     private int teleportsLeft;
     private boolean redeemedEmergency;
     private final List<UUID> players;
@@ -36,8 +36,8 @@ public class Team {
     public Team(Bongo bongo, DyeColor color) {
         this.bongo = bongo;
         this.color = color;
-        this.completed = 0;
-        this.locked = 0;
+        this.completed = new BitSet();
+        this.locked = new BitSet();
         teleportsLeft = 0;
         this.players = new ArrayList<>();
         this.backpack = new ItemStackHandler(27);
@@ -52,21 +52,25 @@ public class Team {
     }
 
     public boolean completed(int slot) {
-        return (completed & (1 << (slot % 25))) > 0;
+        return completed.get(slot);
+    }
+
+    public int completedCount() {
+        return completed.cardinality();
     }
 
     public void complete(int slot) {
-        completed |= (1 << (slot % 25));
+        completed.set(slot);
         this.completion = null;
         bongo.setDirty();
     }
     
     public boolean locked(int slot) {
-        return (locked & (1 << (slot % 25))) > 0;
+        return locked.get(slot);
     }
 
     public void lock(int slot) {
-        locked |= (1 << (slot % 25));
+        locked.set(slot);
         this.completion = null;
         bongo.setDirty();
     }
@@ -168,10 +172,10 @@ public class Team {
         }
     }
 
-    public CompoundTag serializeNBT() {
+    public CompoundTag serializeNBT(net.minecraft.core.HolderLookup.Provider registries) {
         CompoundTag nbt = new CompoundTag();
-        nbt.putInt("completed", completed);
-        nbt.putInt("locked", locked);
+        nbt.putLongArray("completed_bits", completed.toLongArray());
+        nbt.putLongArray("locked_bits", locked.toLongArray());
         nbt.putInt("teleportsLeft", teleportsLeft);
         nbt.putBoolean("redeemedEmergency", redeemedEmergency);
 
@@ -182,13 +186,17 @@ public class Team {
             playerList.add(uuidTag);
         }
         nbt.put("players", playerList);
-        nbt.put("backpack", backpack.serializeNBT());
+        nbt.put("backpack", backpack.serializeNBT(registries));
         return nbt;
     }
 
-    public void deserializeNBT(CompoundTag nbt) {
-        completed = nbt.getInt("completed");
-        locked = nbt.getInt("locked");
+    public void deserializeNBT(net.minecraft.core.HolderLookup.Provider registries, CompoundTag nbt) {
+        completed.clear();
+        locked.clear();
+        if (nbt.contains("completed_bits")) completed.or(BitSet.valueOf(nbt.getLongArray("completed_bits")));
+        else completed.or(BitSet.valueOf(new long[]{Integer.toUnsignedLong(nbt.getInt("completed"))}));
+        if (nbt.contains("locked_bits")) locked.or(BitSet.valueOf(nbt.getLongArray("locked_bits")));
+        else locked.or(BitSet.valueOf(new long[]{Integer.toUnsignedLong(nbt.getInt("locked"))}));
         teleportsLeft = nbt.getInt("teleportsLeft");
         redeemedEmergency = nbt.getBoolean("redeemedEmergency");
 
@@ -201,17 +209,17 @@ public class Team {
         }
 
         if (nbt.contains("backpack", Tag.TAG_COMPOUND)) {
-            backpack.deserializeNBT(nbt.getCompound("backpack"));
+            backpack.deserializeNBT(registries, nbt.getCompound("backpack"));
         } else {
-            backpack.deserializeNBT(new CompoundTag());
+            backpack.deserializeNBT(registries, new CompoundTag());
         }
         
         this.completion = null;
     }
 
     public void reset(boolean suppressBingoSync) {
-        completed = 0;
-        locked = 0;
+        completed.clear();
+        locked.clear();
         players.forEach(bongo::updateMentions);
         players.clear();
         teleportsLeft = 0;
@@ -226,13 +234,13 @@ public class Team {
     }
 
     public void resetCompleted(boolean suppressBingoSync) {
-        completed = 0;
+        completed.clear();
         this.completion = null;
         bongo.setChanged(suppressBingoSync);
     }
 
     public void resetLocked(boolean suppressBingoSync) {
-        locked = 0;
+        locked.clear();
         this.completion = null;
         bongo.setChanged(suppressBingoSync);
     }
@@ -242,7 +250,7 @@ public class Team {
     }
     
     public boolean lockRandomTasks(int amount) {
-        ArrayList<Integer> lockableTasks = IntStream.range(0, 25).boxed()
+        ArrayList<Integer> lockableTasks = IntStream.range(0, bongo.taskCount()).boxed()
                 .filter(i -> !completed(i) && !locked((i)))
                 .collect(Collectors.toCollection(ArrayList::new));
         if (lockableTasks.size() < amount) {

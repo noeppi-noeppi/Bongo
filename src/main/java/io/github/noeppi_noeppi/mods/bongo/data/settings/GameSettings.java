@@ -59,7 +59,7 @@ public record GameSettings(
         } else if (!GAME_SETTINGS.containsKey(last)) {
             throw new NoSuchElementException("Settings not found: " + last);
         } else {
-            return mergeTo(load(settings.subList(0, settings.size() - 1))).decode(GAME_SETTINGS.get(last)).getOrThrow(false, err -> {}).getFirst();
+            return mergeTo(load(settings.subList(0, settings.size() - 1))).decode(GAME_SETTINGS.get(last)).getOrThrow(IllegalStateException::new).getFirst();
         }
     }
 

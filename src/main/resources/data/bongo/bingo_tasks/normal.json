@@ -1453,7 +1453,7 @@
       "type": "bongo.item",
       "weight": 10,
       "value": {
-        "item": "minecraft:grass"
+        "item": "minecraft:short_grass"
       }
     },
     {
@@ -4253,6 +4253,46 @@
       "type": "bongo.biome",
       "weight": 15,
       "value": "minecraft:basalt_deltas"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 18,
+      "value": "minecraft:strength"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 18,
+      "value": "minecraft:jump_boost"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 14,
+      "value": "minecraft:regeneration"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 15,
+      "value": "minecraft:invisibility"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 15,
+      "value": "minecraft:weakness"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 15,
+      "value": "minecraft:poison"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 14,
+      "value": "minecraft:slow_falling"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 12,
+      "value": "minecraft:bad_omen"
     }
   ]
 }

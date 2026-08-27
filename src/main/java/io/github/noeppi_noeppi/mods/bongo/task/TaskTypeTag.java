@@ -8,6 +8,7 @@ import io.github.noeppi_noeppi.mods.bongo.util.TagWithCount;
 import io.github.noeppi_noeppi.mods.bongo.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
@@ -16,11 +17,8 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.tags.IReverseTag;
-import net.minecraftforge.registries.tags.ITagManager;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.moddingx.libx.render.ClientTickHandler;
 import org.moddingx.libx.util.Misc;
 import org.moddingx.libx.util.game.ComponentUtil;
@@ -28,7 +26,6 @@ import org.moddingx.libx.util.game.ComponentUtil;
 import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Stream;
 
 public class TaskTypeTag implements TaskType<TagWithCount> {
@@ -72,22 +69,20 @@ public class TaskTypeTag implements TaskType<TagWithCount> {
     @Override
     public void validate(TagWithCount element, MinecraftServer server) {
         if (!element.getId().equals(Misc.MISSINGNO)) {
-            ITagManager<Item> mgr = Objects.requireNonNull(ForgeRegistries.ITEMS.tags());
-            if (!mgr.isKnownTagName(element.getKey())) throw new IllegalStateException("Unknown tag: " + element.getId());
-            if (mgr.getTag(element.getKey()).isEmpty()) throw new IllegalStateException("Empty tag: " + element.getId());
+            var tag = BuiltInRegistries.ITEM.getTag(element.getKey());
+            if (tag.isEmpty()) throw new IllegalStateException("Unknown tag: " + element.getId());
+            if (tag.get().size() == 0) throw new IllegalStateException("Empty tag: " + element.getId());
         }
     }
 
     @Override
     public Stream<TagWithCount> listElements(MinecraftServer server, @Nullable ServerPlayer player) {
-        ITagManager<Item> mgr = Objects.requireNonNull(ForgeRegistries.ITEMS.tags());
         if (player == null) {
-            return mgr.getTagNames().map(key -> new TagWithCount(key.location(), 1));
+            return BuiltInRegistries.ITEM.getTags().map(pair -> new TagWithCount(pair.getFirst().location(), 1));
         } else {
             return player.getInventory().items.stream()
                     .filter(stack -> !stack.isEmpty())
-                    .flatMap(stack -> mgr.getReverseTag(stack.getItem()).stream())
-                    .flatMap(IReverseTag::getTagKeys)
+                    .flatMap(stack -> stack.getItemHolder().tags())
                     .distinct()
                     .map(key -> new TagWithCount(key.location(), 1));
         }

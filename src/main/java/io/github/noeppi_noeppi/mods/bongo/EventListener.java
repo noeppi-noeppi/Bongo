@@ -25,20 +25,20 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.ServerChatEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.*;
-import net.minecraftforge.event.entity.player.AdvancementEvent;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.ServerChatEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 
 import javax.annotation.Nonnull;
 import java.io.IOException;
@@ -82,7 +82,7 @@ public class EventListener {
     public void advancementGrant(AdvancementEvent.AdvancementEarnEvent event) {
         Level level = event.getEntity().getCommandSenderWorld();
         if (!level.isClientSide) {
-            Bongo.get(level).checkCompleted(TaskTypeAdvancement.INSTANCE, event.getEntity(), event.getAdvancement().getId());
+            Bongo.get(level).checkCompleted(TaskTypeAdvancement.INSTANCE, event.getEntity(), event.getAdvancement().id());
         }
     }
 
@@ -91,16 +91,17 @@ public class EventListener {
         if (event.getEntity() instanceof Player player) {
             Level level = player.getCommandSenderWorld();
             if (!level.isClientSide) {
-                Bongo.get(level).checkCompleted(TaskTypeEffect.INSTANCE, player, event.getEffectInstance().getEffect());
+                Bongo.get(level).checkCompleted(TaskTypeEffect.INSTANCE, player, event.getEffectInstance().getEffect().value());
             }
         }
     }
 
     @SubscribeEvent
-    public void playerTick(TickEvent.PlayerTickEvent event) {
-        if (!event.player.getCommandSenderWorld().isClientSide && event.player.tickCount % 20 == 0 && event.player instanceof ServerPlayer) {
-            Bongo bongo = Bongo.get(event.player.level());
-            if (bongo.canCompleteTasks(event.player)) {
+    public void playerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (!player.getCommandSenderWorld().isClientSide && player.tickCount % 20 == 0 && player instanceof ServerPlayer) {
+            Bongo bongo = Bongo.get(player.level());
+            if (bongo.canCompleteTasks(player)) {
                 Map<ItemStack, Integer> stacks = new HashMap<>();
                 bongo.getElementsOf(TaskTypeItem.INSTANCE)
                         .forEach(stack -> stacks.put(stack, 0));
@@ -109,11 +110,11 @@ public class EventListener {
                 bongo.getElementsOf(TaskTypeTag.INSTANCE)
                         .forEach(tag -> tags.put(tag, 0));
                 
-                for (ItemStack stack : event.player.getInventory().items) {
+                for (ItemStack stack : player.getInventory().items) {
                     if (!stack.isEmpty()) {
                         for (Map.Entry<ItemStack, Integer> entry : stacks.entrySet()) {
                             ItemStack test = entry.getKey();
-                            if (ItemStack.isSameItem(stack, test) && Util.matchesNBT(test.getTag(), stack.getTag())) {
+                            if (ItemStack.isSameItem(stack, test) && Util.matchesComponents(test, stack)) {
                                 entry.setValue(entry.getValue() + stack.getCount());
                             }
                         }
@@ -128,29 +129,29 @@ public class EventListener {
                 stacks.forEach((stack, count) -> {
                     ItemStack test = stack.copy();
                     test.setCount(count);
-                    bongo.checkCompleted(TaskTypeItem.INSTANCE, event.player, test);
+                    bongo.checkCompleted(TaskTypeItem.INSTANCE, player, test);
                 });
                 
-                tags.forEach((tag, count) -> bongo.checkCompleted(TaskTypeTag.INSTANCE, event.player, tag.withCount(count)));
+                tags.forEach((tag, count) -> bongo.checkCompleted(TaskTypeTag.INSTANCE, player, tag.withCount(count)));
                 
                 // This is a bit hacky but it works
                 try {
-                    ResourceLocation biomeKey = event.player.level().registryAccess().registryOrThrow(Registries.BIOME).getKey(event.player.level().getBiome(event.player.blockPosition()).value());
-                    bongo.checkCompleted(TaskTypeBiome.INSTANCE, event.player, biomeKey);
+                    ResourceLocation biomeKey = player.level().registryAccess().registryOrThrow(Registries.BIOME).getKey(player.level().getBiome(player.blockPosition()).value());
+                    bongo.checkCompleted(TaskTypeBiome.INSTANCE, player, biomeKey);
                 } catch (Exception e) {
                     // In case of unbound values
                     e.printStackTrace();
                 }
                 
                 if (bongo.getSettings().game().invulnerable()) {
-                    event.player.getFoodData().setFoodLevel(20);
-                    event.player.setAirSupply(event.player.getMaxAirSupply());
+                    player.getFoodData().setFoodLevel(20);
+                    player.setAirSupply(player.getMaxAirSupply());
                 }
 
-                ServerStatsCounter mgr = ((ServerPlayer) event.player).serverLevel().getServer().getPlayerList().getPlayerStats(event.player);
+                ServerStatsCounter mgr = ((ServerPlayer) player).serverLevel().getServer().getPlayerList().getPlayerStats(player);
                 bongo.getElementsOf(TaskTypeStat.INSTANCE)
                         .map(value -> new StatAndValue(value.stat(), mgr.getValue(value.stat())))
-                        .forEach(value -> bongo.checkCompleted(TaskTypeStat.INSTANCE, event.player, value));
+                        .forEach(value -> bongo.checkCompleted(TaskTypeStat.INSTANCE, player, value));
             }
         }
     }
@@ -190,13 +191,8 @@ public class EventListener {
     }
 
     @SubscribeEvent
-    public void damage(LivingHurtEvent event) {
+    public void damage(LivingIncomingDamageEvent event) {
         handleCommonDamageEvent(event, event.getSource(), () -> event.setAmount(0));
-    }
-
-    @SubscribeEvent
-    public void attack(LivingAttackEvent event) {
-        handleCommonDamageEvent(event, event.getSource(), () -> {}); // Can't modify damage
     }
 
     private void handleCommonDamageEvent(LivingEvent event, DamageSource source, Runnable setDamageToZero) {
@@ -223,7 +219,9 @@ public class EventListener {
         if (player.isDamageSourceBlocked(source)) {
             setDamageToZero.run();
         } else {
-            event.setCanceled(true);
+            if (event instanceof LivingIncomingDamageEvent incomingDamageEvent) {
+                incomingDamageEvent.setCanceled(true);
+            }
         }
     }
 
@@ -291,7 +289,7 @@ public class EventListener {
 
     @SubscribeEvent
     public void serverChat(ServerChatEvent event) {
-        if (!ModList.get().isLoaded("minemention") && event.getPlayer() != null) {
+        if (event.getPlayer() != null) {
             Bongo bongo = Bongo.get(event.getPlayer().level());
             if (bongo.teamChat(event.getPlayer())) {
                 Team team = bongo.getTeam(event.getPlayer());

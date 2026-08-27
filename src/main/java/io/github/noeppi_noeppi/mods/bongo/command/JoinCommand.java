@@ -12,7 +12,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 public class JoinCommand implements Command<CommandSourceStack> {
 
@@ -32,7 +32,7 @@ public class JoinCommand implements Command<CommandSourceStack> {
         Team team = bongo.getTeam(dc);
 
         BongoChangeTeamEvent event = new BongoChangeTeamEvent(player, bongo, oldTeam, team, Component.translatable("bongo.cmd.team.denied.join"));
-        if (MinecraftForge.EVENT_BUS.post(event)) {
+        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             throw new SimpleCommandExceptionType(event.getFailureMessage()).create();
         } else {
             team.addPlayer(player);

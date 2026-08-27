@@ -1,6 +1,6 @@
 # Create Custom Bingos
 
-**This is for 1.19+, for 1.18 and before, see [here](https://github.com/noeppi-noeppi/Bongo/blob/1.18/custom-bingos.md)**
+**This document describes the Minecraft 1.21.1 NeoForge version. For 1.18 and before, see [here](https://github.com/noeppi-noeppi/Bongo/blob/1.18/custom-bingos.md).**
 
 Custom bingos can be added via [DataPacks](https://minecraft.gamepedia.com/Data_Pack). You can add custom game tasks (defines what shows up on the bingo card) and custom game settings (defines whether players should be invulnerable or the starting inventory).
 
@@ -20,7 +20,8 @@ Your settings should be defined in a file in `data/<datapack-id>/bingo_settings/
     "lock_task_on_death": false,
     "teleports_per_team": 0,
     "leaderboard": false,
-    "lockout": false
+    "lockout": false,
+    "size": 5
   },
   "level": {
     "keep": [],
@@ -65,7 +66,7 @@ Your settings should be defined in a file in `data/<datapack-id>/bingo_settings/
 
 ```
 bongo.one                 Only one task
-bongo.all                 All 25 tasks
+bongo.all                 All tasks on the card
 bongo.rows                Only rows
 bongo.columns             Only columns
 bongo.diagonals           Only diagonals
@@ -73,6 +74,12 @@ bongo.rows_and_columns    Only rows and columns
 bongo.default             (Default) rows, columns and diagonals
 bongo.row_and_column      One row AND one column
 ```
+
+The length of a completed row, column, or diagonal follows `game.size`.
+
+### Card size
+
+`game.size` controls the width and height of the card. Supported values are `5`, `7`, and `9`; the default is `5`. Bongo includes the mergeable settings presets `bongo:size_7` and `bongo:size_9`, so for example `/bingo create bongo:normal bongo:size_7` creates a 7x7 card.
 
 ### Invulnerable
 
@@ -116,7 +123,7 @@ If `game.consume_items` is set to true and someone completes a task, the item (o
 
 ### lockout
 
-Setting `game.lockout` to true will lock a task for all other teams as soon as one teams completes a task. Default is `false`.
+Setting `game.lockout` to true will lock a task for all other teams as soon as one team completes it. In lockout mode, claiming strictly more than half of all tasks also wins immediately: 13 tasks on 5x5, 25 on 7x7, or 41 on 9x9. Default is `false`.
 
 ### leaderboard
 
@@ -203,7 +210,7 @@ custom_texture    (optional) A texture resource location that is used to display
                   bingo card instead of its default way of display. Example: minecraft:textures/apple.png
 ```
 
-For a valid game tasks definition there must be at minimum 25 tasks.
+For a valid game tasks definition there must be at least as many available tasks as the selected card needs: 25 for 5x5, 49 for 7x7, or 81 for 9x9. Groups contribute one available task per weight entry, but must contain enough distinct children to satisfy those selections.
 
 ## Task Types
 
@@ -312,7 +319,7 @@ Example:
 
 ### Effect
 
-This task has the type `bongo.effect`. To complete a player must have a potion effect active. This does not work with instant effects. Properties:
+This task has the type `bongo.effect`. To complete it, a player must obtain the specified status effect. Instant effects are not supported. Properties:
 
 ```
 value    The ResourceLocation of the effect needed.

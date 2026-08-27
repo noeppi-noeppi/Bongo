@@ -1,54 +1,52 @@
 package io.github.noeppi_noeppi.mods.bongo.network;
 
 import io.github.noeppi_noeppi.mods.bongo.util.ClientAdvancementInfo;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 import org.moddingx.libx.network.PacketHandler;
-import org.moddingx.libx.network.PacketSerializer;
 
-import java.util.function.Supplier;
+public record AdvancementInfoUpdateMessage(ResourceLocation id, ItemStack display, Component translation) implements CustomPacketPayload {
 
-public record AdvancementInfoUpdateMessage(ResourceLocation id, ItemStack display, Component translation) {
-    
-    public static class Serializer implements PacketSerializer<AdvancementInfoUpdateMessage> {
+    public static final Type<AdvancementInfoUpdateMessage> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("bongo", "advancement_info"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, AdvancementInfoUpdateMessage> STREAM_CODEC = StreamCodec.of(
+            AdvancementInfoUpdateMessage::encode, AdvancementInfoUpdateMessage::decode
+    );
 
-        @Override
-        public Class<AdvancementInfoUpdateMessage> messageClass() {
-            return AdvancementInfoUpdateMessage.class;
-        }
-
-        @Override
-        public void encode(AdvancementInfoUpdateMessage msg, FriendlyByteBuf buffer) {
-            buffer.writeResourceLocation(msg.id);
-            buffer.writeNbt(msg.display.save(new CompoundTag()));
-            buffer.writeComponent(msg.translation);
-        }
-
-        @Override
-        public AdvancementInfoUpdateMessage decode(FriendlyByteBuf buffer) {
-            ResourceLocation id = buffer.readResourceLocation();
-            @SuppressWarnings("ConstantConditions")
-            ItemStack display = ItemStack.of(buffer.readNbt());
-            Component translation = buffer.readComponent();
-            return new AdvancementInfoUpdateMessage(id, display, translation);
-        }
+    private static void encode(RegistryFriendlyByteBuf buffer, AdvancementInfoUpdateMessage message) {
+        ResourceLocation.STREAM_CODEC.encode(buffer, message.id);
+        ItemStack.STREAM_CODEC.encode(buffer, message.display);
+        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, message.translation);
     }
-    
-    public static class Handler implements PacketHandler<AdvancementInfoUpdateMessage> {
 
-        @Override
-        public Target target() {
-            return Target.MAIN_THREAD;
+    private static AdvancementInfoUpdateMessage decode(RegistryFriendlyByteBuf buffer) {
+        return new AdvancementInfoUpdateMessage(
+                ResourceLocation.STREAM_CODEC.decode(buffer),
+                ItemStack.STREAM_CODEC.decode(buffer),
+                ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer)
+        );
+    }
+
+    @Override
+    public Type<AdvancementInfoUpdateMessage> type() {
+        return TYPE;
+    }
+
+    public static class Handler extends PacketHandler<AdvancementInfoUpdateMessage> {
+
+        public Handler() {
+            super(PacketFlow.CLIENTBOUND, STREAM_CODEC, TYPE);
         }
 
         @Override
-        public boolean handle(AdvancementInfoUpdateMessage msg, Supplier<NetworkEvent.Context> ctx) {
-            ClientAdvancementInfo.updateAdvancementInfo(msg.id, msg.display, msg.translation);
-            return true;
+        public void handle(AdvancementInfoUpdateMessage message, IPayloadContext context) {
+            ClientAdvancementInfo.updateAdvancementInfo(message.id, message.display, message.translation);
         }
     }
 }

@@ -2,7 +2,7 @@ package io.github.noeppi_noeppi.mods.bongo.command;
 
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.world.item.DyeColor;
-import net.minecraftforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
 import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
@@ -10,7 +10,7 @@ import static io.github.noeppi_noeppi.mods.bongo.command.arg.GameSettingsArgumen
 import static io.github.noeppi_noeppi.mods.bongo.command.arg.GameTasksArgument.gameTasks;
 import static net.minecraft.commands.Commands.argument;
 import static net.minecraft.commands.Commands.literal;
-import static org.moddingx.libx.command.EnumArgument2.enumArgument;
+import static org.moddingx.libx.command.EnumArgumentIgnoreCase.enumArgument;
 
 public class BongoCommands {
 

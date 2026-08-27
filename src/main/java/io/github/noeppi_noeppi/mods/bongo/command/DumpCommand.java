@@ -8,6 +8,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.serialization.JsonOps;
 import io.github.noeppi_noeppi.mods.bongo.BongoMod;
 import io.github.noeppi_noeppi.mods.bongo.data.settings.GameSettings;
 import io.github.noeppi_noeppi.mods.bongo.task.Task;
@@ -19,7 +20,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.moddingx.libx.codec.CodecHelper;
 import org.moddingx.libx.command.CommandUtil;
 
 import javax.annotation.Nullable;
@@ -36,7 +36,7 @@ public class DumpCommand implements Command<CommandSourceStack> {
     public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         try {
             MinecraftServer server = context.getSource().getServer();
-            Path base = server.getServerDirectory().toPath().resolve("bongo-dump");
+            Path base = server.getServerDirectory().resolve("bongo-dump");
             if (!Files.exists(base)) Files.createDirectories(base);
             if (!Files.exists(base.resolve("bingo_tasks"))) Files.createDirectories(base.resolve("bingo_tasks"));
             if (!Files.exists(base.resolve("bingo_settings"))) Files.createDirectories(base.resolve("bingo_settings"));
@@ -58,7 +58,7 @@ public class DumpCommand implements Command<CommandSourceStack> {
             
             JsonElement json = null;
             try {
-                json = CodecHelper.JSON.write(GameSettings.CODEC, GameSettings.DEFAULT);
+                json = GameSettings.CODEC.encodeStart(JsonOps.INSTANCE, GameSettings.DEFAULT).getOrThrow();
             } catch (Exception e) {
                 //
             }
@@ -83,7 +83,7 @@ public class DumpCommand implements Command<CommandSourceStack> {
                 .map(elem -> new Task(type, elem))
                 .flatMap(task -> {
                     try {
-                        return Stream.of(CodecHelper.JSON.write(Task.CODEC, task));
+                        return Stream.of(Task.CODEC.encodeStart(JsonOps.INSTANCE, task).getOrThrow());
                     } catch (Exception e) {
                         e.printStackTrace();
                         return Stream.empty();

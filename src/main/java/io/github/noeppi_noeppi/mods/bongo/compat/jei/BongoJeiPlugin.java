@@ -13,7 +13,7 @@ import javax.annotation.Nullable;
 public class BongoJeiPlugin implements IModPlugin {
     
     // Hardcoded mod id as JEI might load this before our own mod.
-    public static ResourceLocation ID = new ResourceLocation("bongo", "jeiplugin");
+    public static ResourceLocation ID = ResourceLocation.fromNamespaceAndPath("bongo", "jeiplugin");
     
     @Nullable
     public static IJeiRuntime runtime = null;
@@ -27,5 +27,10 @@ public class BongoJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(@Nonnull IJeiRuntime runtime) {
         BongoJeiPlugin.runtime = runtime;
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        BongoJeiPlugin.runtime = null;
     }
 }

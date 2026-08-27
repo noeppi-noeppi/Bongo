@@ -4,7 +4,8 @@ import io.github.noeppi_noeppi.mods.bongo.Bongo;
 import io.github.noeppi_noeppi.mods.bongo.data.Team;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.ICancellableEvent;
 
 import javax.annotation.Nullable;
 
@@ -13,7 +14,7 @@ import javax.annotation.Nullable;
  * all native checks by bongo succeeded. If the event is canceled, the player won't change team;
  * Use setFailureMessage to adjust the failure message if the event is canceled.
  */
-public class BongoChangeTeamEvent extends Event {
+public class BongoChangeTeamEvent extends Event implements ICancellableEvent {
 
     private final ServerPlayer player;
     private final Bongo bongo;
@@ -57,8 +58,4 @@ public class BongoChangeTeamEvent extends Event {
         this.failureMessage = failureMessage;
     }
 
-    @Override
-    public boolean isCancelable() {
-        return true;
-    }
 }

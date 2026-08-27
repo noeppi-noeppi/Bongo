@@ -1817,7 +1817,7 @@
       "type": "bongo.item",
       "weight": 10,
       "value": {
-        "item": "minecraft:grass"
+        "item": "minecraft:short_grass"
       }
     },
     {
@@ -4892,6 +4892,26 @@
       "type": "bongo.biome",
       "weight": 17,
       "value": "minecraft:windswept_gravelly_hills"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 18,
+      "value": "minecraft:speed"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 15,
+      "value": "minecraft:night_vision"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 14,
+      "value": "minecraft:water_breathing"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 14,
+      "value": "minecraft:fire_resistance"
     }
   ]
 }

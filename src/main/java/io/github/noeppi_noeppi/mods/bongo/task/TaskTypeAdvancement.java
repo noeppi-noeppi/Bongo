@@ -8,6 +8,7 @@ import io.github.noeppi_noeppi.mods.bongo.util.Highlight;
 import io.github.noeppi_noeppi.mods.bongo.util.ItemRenderUtil;
 import io.github.noeppi_noeppi.mods.bongo.util.Util;
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -15,9 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.DistExecutor;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import javax.annotation.Nullable;
 import java.util.Comparator;
@@ -55,17 +55,14 @@ public class TaskTypeAdvancement implements TaskType<ResourceLocation> {
     @Override
     public Component contentName(ResourceLocation element, @Nullable MinecraftServer server) {
         if (server != null) {
-            Advancement advancement = server.getAdvancements().getAdvancement(element);
+            AdvancementHolder advancement = server.getAdvancements().get(element);
             if (advancement == null) {
                 return Component.translatable("bongo.task.advancement.invalid");
             } else {
-                return advancement.getChatComponent();
+                return Advancement.name(advancement);
             }
         } else {
-            return DistExecutor.unsafeRunForDist(
-                    () -> () -> ClientAdvancementInfo.getTranslation(element),
-                    () -> () -> Component.translatable("bongo.task.advancement.invalid")
-            );
+            return ClientAdvancementInfo.getTranslation(element);
         }
     }
 
@@ -76,14 +73,14 @@ public class TaskTypeAdvancement implements TaskType<ResourceLocation> {
 
     @Override
     public void validate(ResourceLocation element, MinecraftServer server) {
-        if (server.getAdvancements().getAdvancement(element) == null) {
+        if (server.getAdvancements().get(element) == null) {
             throw new IllegalStateException("Advancement not found: " + element);
         }
     }
 
     @Override
     public void sync(ResourceLocation element, MinecraftServer server, @Nullable ServerPlayer target) {
-        Advancement advancement = server.getAdvancements().getAdvancement(element);
+        AdvancementHolder advancement = server.getAdvancements().get(element);
         if (advancement != null) {
             if (target == null) {
                 BongoMod.getNetwork().syncAdvancement(advancement);
@@ -97,13 +94,13 @@ public class TaskTypeAdvancement implements TaskType<ResourceLocation> {
     public Stream<ResourceLocation> listElements(MinecraftServer server, @Nullable ServerPlayer player) {
         if (player == null) {
             return server.getAdvancements().getAllAdvancements().stream()
-                    .filter(adv -> adv.getDisplay() != null)
-                    .map(Advancement::getId);
+                    .filter(adv -> adv.value().display().isPresent())
+                    .map(AdvancementHolder::id);
         } else {
             return server.getAdvancements().getAllAdvancements().stream()
-                    .filter(adv -> adv.getDisplay() != null)
+                    .filter(adv -> adv.value().display().isPresent())
                     .filter(adv -> player.getAdvancements().getOrStartProgress(adv).isDone())
-                    .map(Advancement::getId);
+                    .map(AdvancementHolder::id);
         }
     }
 
