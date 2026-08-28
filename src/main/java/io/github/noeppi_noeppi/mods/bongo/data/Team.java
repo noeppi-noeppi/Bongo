@@ -30,6 +30,7 @@ public class Team {
     private boolean redeemedEmergency;
     private final List<UUID> players;
     private final ItemStackHandler backpack;
+    private long lastCompletionSequence = Long.MAX_VALUE;
     
     private TeamCompletion completion = null;
     
@@ -60,9 +61,16 @@ public class Team {
     }
 
     public void complete(int slot) {
-        completed.set(slot);
-        this.completion = null;
-        bongo.setDirty();
+        if (!completed.get(slot)) {
+            completed.set(slot);
+            lastCompletionSequence = bongo.nextCompletionSequence();
+            this.completion = null;
+            bongo.setDirty();
+        }
+    }
+
+    public long lastCompletionSequence() {
+        return lastCompletionSequence;
     }
     
     public boolean locked(int slot) {
@@ -178,6 +186,7 @@ public class Team {
         nbt.putLongArray("locked_bits", locked.toLongArray());
         nbt.putInt("teleportsLeft", teleportsLeft);
         nbt.putBoolean("redeemedEmergency", redeemedEmergency);
+        nbt.putLong("lastCompletionSequence", lastCompletionSequence);
 
         ListTag playerList = new ListTag();
         for (UUID uuid : players) {
@@ -199,6 +208,9 @@ public class Team {
         else locked.or(BitSet.valueOf(new long[]{Integer.toUnsignedLong(nbt.getInt("locked"))}));
         teleportsLeft = nbt.getInt("teleportsLeft");
         redeemedEmergency = nbt.getBoolean("redeemedEmergency");
+        lastCompletionSequence = nbt.contains("lastCompletionSequence", Tag.TAG_LONG)
+                ? nbt.getLong("lastCompletionSequence")
+                : (completed.isEmpty() ? Long.MAX_VALUE : 0);
 
         if (nbt.contains("players", Tag.TAG_LIST)) {
             ListTag playerList = nbt.getList("players", Tag.TAG_COMPOUND);
@@ -224,6 +236,7 @@ public class Team {
         players.clear();
         teleportsLeft = 0;
         redeemedEmergency = false;
+        lastCompletionSequence = Long.MAX_VALUE;
         clearBackPack(true);
         this.completion = null;
         bongo.setChanged(suppressBingoSync);
@@ -235,6 +248,7 @@ public class Team {
 
     public void resetCompleted(boolean suppressBingoSync) {
         completed.clear();
+        lastCompletionSequence = Long.MAX_VALUE;
         this.completion = null;
         bongo.setChanged(suppressBingoSync);
     }

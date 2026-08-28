@@ -171,6 +171,7 @@ public class Util {
                         }
                     });
                 }
+                bongo.checkWin();
             }
         }
     }

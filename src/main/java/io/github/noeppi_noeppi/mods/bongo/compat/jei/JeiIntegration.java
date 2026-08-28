@@ -20,27 +20,44 @@ import java.util.Set;
 
 public final class JeiIntegration {
 
+    @Nullable
+    private static Set<ItemStack> pendingStacks;
+    @Nullable
+    private static Set<ResourceLocation> pendingAdvancements;
+
     private JeiIntegration() {
     }
 
     public static void setBookmarks(Set<ItemStack> stacks, Set<ResourceLocation> advancements) {
         if (!ModList.get().isLoaded("jei")) return;
 
+        pendingStacks = Set.copyOf(stacks);
+        pendingAdvancements = Set.copyOf(advancements);
+        applyPendingBookmarks();
+    }
+
+    public static void runtimeAvailable() {
+        applyPendingBookmarks();
+    }
+
+    private static void applyPendingBookmarks() {
+        if (pendingStacks == null || pendingAdvancements == null) return;
+
         try {
             IJeiRuntime runtime = BongoJeiPlugin.runtime;
-            if (runtime == null) throw new IllegalStateException("JEI runtime not available.");
+            if (runtime == null) return;
 
             Object bookmarkList = getBookmarkList(runtime);
             clearBookmarks(bookmarkList);
 
             IIngredientManager ingredientManager = runtime.getIngredientManager();
-            for (ItemStack stack : stacks) {
+            for (ItemStack stack : pendingStacks) {
                 addBookmark(bookmarkList, ingredientManager, VanillaTypes.ITEM_STACK, stack);
             }
 
             if (ModList.get().isLoaded("jea")) {
                 Object advancementType = Class.forName("de.melanx.jea.api.client.Jea").getField("ADVANCEMENT_TYPE").get(null);
-                for (ResourceLocation advancement : advancements) {
+                for (ResourceLocation advancement : pendingAdvancements) {
                     addBookmark(bookmarkList, ingredientManager, advancementType, getAdvancementIngredient(advancement));
                 }
             }

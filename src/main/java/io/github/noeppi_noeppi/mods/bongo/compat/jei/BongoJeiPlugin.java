@@ -27,6 +27,7 @@ public class BongoJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(@Nonnull IJeiRuntime runtime) {
         BongoJeiPlugin.runtime = runtime;
+        JeiIntegration.runtimeAvailable();
     }
 
     @Override

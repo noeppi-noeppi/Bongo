@@ -26,25 +26,27 @@ public class BongoNetwork extends NetworkX {
 
     public void updateBongo(Level level) {
         if (!level.isClientSide) {
-            PacketDistributor.sendToAllPlayers(new BongoUpdateMessage(Bongo.get(level)));
+            PacketDistributor.sendToAllPlayers(BongoUpdateMessage.create(Bongo.get(level), level.registryAccess()));
         }
     }
 
     public void updateBongo(Player player) {
         if (!player.getCommandSenderWorld().isClientSide) {
-            PacketDistributor.sendToPlayer((ServerPlayer) player, new BongoUpdateMessage(Bongo.get(player.getCommandSenderWorld())));
+            Level level = player.getCommandSenderWorld();
+            PacketDistributor.sendToPlayer((ServerPlayer) player, BongoUpdateMessage.create(Bongo.get(level), level.registryAccess()));
         }
     }
 
     public void updateBongo(Level level, BongoMessageType messageType) {
         if (!level.isClientSide) {
-            PacketDistributor.sendToAllPlayers(new BongoUpdateMessage(Bongo.get(level), messageType));
+            PacketDistributor.sendToAllPlayers(BongoUpdateMessage.create(Bongo.get(level), level.registryAccess(), messageType));
         }
     }
 
     public void updateBongo(Player player, BongoMessageType messageType) {
         if (!player.getCommandSenderWorld().isClientSide) {
-            PacketDistributor.sendToPlayer((ServerPlayer) player, new BongoUpdateMessage(Bongo.get(player.getCommandSenderWorld()), messageType));
+            Level level = player.getCommandSenderWorld();
+            PacketDistributor.sendToPlayer((ServerPlayer) player, BongoUpdateMessage.create(Bongo.get(level), level.registryAccess(), messageType));
         }
     }
 

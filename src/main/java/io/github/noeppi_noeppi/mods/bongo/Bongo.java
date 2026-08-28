@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableSet;
 import io.github.noeppi_noeppi.mods.bongo.compat.jei.JeiIntegration;
 import io.github.noeppi_noeppi.mods.bongo.config.ClientConfig;
 import io.github.noeppi_noeppi.mods.bongo.data.Team;
+import io.github.noeppi_noeppi.mods.bongo.data.TeamCompletion;
 import io.github.noeppi_noeppi.mods.bongo.data.settings.GameSettings;
 import io.github.noeppi_noeppi.mods.bongo.event.*;
 import io.github.noeppi_noeppi.mods.bongo.network.BongoMessageType;
@@ -99,6 +100,7 @@ public class Bongo extends SavedData {
     private long runningSince = 0;
     private long ranUntil = 0;
     private long runningUntil = 0;
+    private long completionSequence = 0;
     private int taskAmountOutOfTime = -1;
     private DyeColor winningTeam;
 
@@ -180,6 +182,7 @@ public class Bongo extends SavedData {
             this.runningUntil = 0;
         }
         this.taskAmountOutOfTime = -1;
+        this.completionSequence = 0;
         Set<UUID> uids = new HashSet<>();
         for (Team team : teams.values()) {
             settings.equipment().equip(team, true);
@@ -257,6 +260,7 @@ public class Bongo extends SavedData {
         compound.putLong("runningSince", runningSince);
         compound.putLong("ranUntil", ranUntil);
         compound.putLong("runningUntil", runningUntil);
+        compound.putLong("completionSequence", completionSequence);
         compound.putInt("taskAmountOutOfTime", taskAmountOutOfTime);
         compound.putInt("cardSize", cardSize());
 
@@ -295,6 +299,7 @@ public class Bongo extends SavedData {
         runningSince = nbt.getLong("runningSince");
         ranUntil = nbt.getLong("ranUntil");
         runningUntil = nbt.getLong("runningUntil");
+        completionSequence = nbt.getLong("completionSequence");
         taskAmountOutOfTime = nbt.getInt("taskAmountOutOfTime");
         
         if (nbt.contains("winningTeam")) {
@@ -362,6 +367,7 @@ public class Bongo extends SavedData {
         running = false;
         runningSince = 0;
         ranUntil = 0;
+        completionSequence = 0;
         teamWon = false;
         winningTeam = null;
         settings = GameSettings.DEFAULT;
@@ -447,48 +453,68 @@ public class Bongo extends SavedData {
     }
 
     public void checkWin() {
+        if (!running) return;
+
+        List<Team> activeTeams = teams.values().stream().filter(team -> !team.isEmpty()).toList();
+        if (activeTeams.isEmpty()) return;
+
         if (settings.game().time().limited() && System.currentTimeMillis() > runningUntil) {
-            if (taskAmountOutOfTime >= 0) {
-                for (Team team : teams.values()) {
-                    if (team.completion().count() >= taskAmountOutOfTime) {
-                        setWin(team);
-                        return;
-                    }
-                }
-            } else {
-                int max = 0;
-                for (Team team : teams.values()) {
-                    int amount = team.completion().count();
-                    if (amount > max) max = amount;
-                }
-                Team winning = null;
-                for (Team team : teams.values()) {
-                    if (team.completion().count() >= max) {
-                        if (winning == null) {
-                            winning = team;
-                        } else {
-                            taskAmountOutOfTime = Math.min(taskCount(), max + 1);
-                            setDirty();
-                            return;
-                        }
-                    }
-                }
-                if (winning == null) {
-                    taskAmountOutOfTime = Math.min(taskCount(), max + 1);
-                    setDirty();
-                } else {
-                    setWin(winning);
-                }
-                return;
-            }
+            setWin(selectScoreWinner(activeTeams));
+            return;
         }
-        for (Team team : teams.values()) {
+
+        for (Team team : activeTeams) {
             boolean lockoutMajority = getSettings().game().lockout() && team.completedCount() > taskCount() / 2;
             if (lockoutMajority || getSettings().game().winCondition().won(team.completion(), cardSize())) {
                 setWin(team);
                 return;
             }
         }
+
+        if (getSettings().game().lockout()) {
+            Team scoreWinner = selectScoreWinner(activeTeams);
+            if (!hasClaimableTasks(activeTeams) || isScoreWinnerGuaranteed(scoreWinner, activeTeams)) {
+                setWin(scoreWinner);
+            }
+        }
+    }
+
+    private Team selectScoreWinner(List<Team> activeTeams) {
+        return LockoutWinner.select(
+                activeTeams,
+                team -> team.completion().count(),
+                Team::lastCompletionSequence,
+                team -> team.color.ordinal()
+        );
+    }
+
+    private boolean hasClaimableTasks(List<Team> activeTeams) {
+        for (int slot = 0; slot < taskCount(); slot++) {
+            if (task(slot) == Task.EMPTY) continue;
+            for (Team team : activeTeams) {
+                if (!team.completed(slot) && !team.locked(slot)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isScoreWinnerGuaranteed(Team scoreWinner, List<Team> activeTeams) {
+        Map<Team, TeamCompletion> potential = new IdentityHashMap<>();
+        activeTeams.forEach(team -> potential.put(team, TeamCompletion.potential(this, team)));
+        return LockoutWinner.isGuaranteed(
+                scoreWinner,
+                activeTeams,
+                team -> team.completion().count(),
+                team -> potential.get(team).count(),
+                team -> getSettings().game().winCondition().won(potential.get(team), cardSize())
+        );
+    }
+
+    public long nextCompletionSequence() {
+        completionSequence += 1;
+        return completionSequence;
     }
     
     private void setWin(Team team) {

@@ -4439,6 +4439,139 @@
       }
     },
     {
+      "type": "bongo.item",
+      "weight": 14,
+      "value": {
+        "item": "minecraft:armadillo_scute"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 20,
+      "value": {
+        "item": "minecraft:chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:chiseled_tuff"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:chiseled_tuff_bricks"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 20,
+      "value": {
+        "item": "minecraft:copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 20,
+      "value": {
+        "item": "minecraft:copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 20,
+      "value": {
+        "item": "minecraft:copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 18,
+      "value": {
+        "item": "minecraft:crafter"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:polished_tuff"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:polished_tuff_slab"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:polished_tuff_stairs"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:polished_tuff_wall"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:tuff_brick_slab"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:tuff_brick_stairs"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:tuff_brick_wall"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 22,
+      "value": {
+        "item": "minecraft:tuff_bricks"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 25,
+      "value": {
+        "item": "minecraft:tuff_slab"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 25,
+      "value": {
+        "item": "minecraft:tuff_stairs"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 25,
+      "value": {
+        "item": "minecraft:tuff_wall"
+      }
+    },
+    {
       "type": "bongo.entity",
       "weight": 10,
       "value": "minecraft:bat"
@@ -4634,6 +4767,11 @@
       "value": "minecraft:zombie_villager"
     },
     {
+      "type": "bongo.entity",
+      "weight": 15,
+      "value": "minecraft:armadillo"
+    },
+    {
       "type": "bongo.advancement",
       "weight": 20,
       "value": "minecraft:nether/obtain_crying_obsidian"
@@ -4789,6 +4927,16 @@
       "value": "minecraft:husbandry/breed_an_animal"
     },
     {
+      "type": "bongo.advancement",
+      "weight": 12,
+      "value": "minecraft:adventure/brush_armadillo"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 14,
+      "value": "minecraft:adventure/crafters_crafting_crafters"
+    },
+    {
       "type": "bongo.biome",
       "weight": 25,
       "value": "minecraft:ocean"
@@ -4892,6 +5040,26 @@
       "type": "bongo.biome",
       "weight": 17,
       "value": "minecraft:windswept_gravelly_hills"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 14,
+      "value": "minecraft:slowness"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 16,
+      "value": "minecraft:nausea"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 14,
+      "value": "minecraft:blindness"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 18,
+      "value": "minecraft:hunger"
     },
     {
       "type": "bongo.effect",

@@ -3382,6 +3382,517 @@
       }
     },
     {
+      "type": "bongo.item",
+      "weight": 14,
+      "value": {
+        "item": "minecraft:armadillo_scute"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 4,
+      "value": {
+        "item": "minecraft:bolt_armor_trim_smithing_template"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:breeze_rod"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:chiseled_tuff"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:chiseled_tuff_bricks"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 15,
+      "value": {
+        "item": "minecraft:crafter"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:exposed_chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:exposed_copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:exposed_copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:exposed_copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:exposed_copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 4,
+      "value": {
+        "item": "minecraft:flow_armor_trim_smithing_template"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 5,
+      "value": {
+        "item": "minecraft:flow_banner_pattern"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 6,
+      "value": {
+        "item": "minecraft:flow_pottery_sherd"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 5,
+      "value": {
+        "item": "minecraft:guster_banner_pattern"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 6,
+      "value": {
+        "item": "minecraft:guster_pottery_sherd"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 3,
+      "value": {
+        "item": "minecraft:heavy_core"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 4,
+      "value": {
+        "item": "minecraft:mace"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 4,
+      "value": {
+        "item": "minecraft:music_disc_creator"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 4,
+      "value": {
+        "item": "minecraft:music_disc_creator_music_box"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 4,
+      "value": {
+        "item": "minecraft:music_disc_precipice"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:ominous_bottle"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 7,
+      "value": {
+        "item": "minecraft:ominous_trial_key"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:oxidized_chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:oxidized_copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:oxidized_copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:oxidized_copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:oxidized_copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:polished_tuff"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:polished_tuff_slab"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:polished_tuff_stairs"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:polished_tuff_wall"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 6,
+      "value": {
+        "item": "minecraft:scrape_pottery_sherd"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:trial_key"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:tuff_brick_slab"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:tuff_brick_stairs"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:tuff_brick_wall"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:tuff_bricks"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:tuff_slab"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:tuff_stairs"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:tuff_wall"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:waxed_chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:waxed_copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:waxed_copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:waxed_copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_exposed_chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_exposed_copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_exposed_copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_exposed_copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_exposed_copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_oxidized_chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_oxidized_copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_oxidized_copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_oxidized_copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_oxidized_copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_weathered_chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_weathered_copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_weathered_copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_weathered_copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:waxed_weathered_copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:weathered_chiseled_copper"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:weathered_copper_bulb"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:weathered_copper_door"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:weathered_copper_grate"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 8,
+      "value": {
+        "item": "minecraft:weathered_copper_trapdoor"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 12,
+      "value": {
+        "item": "minecraft:wind_charge"
+      }
+    },
+    {
+      "type": "bongo.item",
+      "weight": 10,
+      "value": {
+        "item": "minecraft:wolf_armor"
+      }
+    },
+    {
       "type": "bongo.entity",
       "weight": 10,
       "value": "minecraft:bat"
@@ -3662,6 +4173,21 @@
       "type": "bongo.entity",
       "weight": 20,
       "value": "minecraft:zombified_piglin"
+    },
+    {
+      "type": "bongo.entity",
+      "weight": 15,
+      "value": "minecraft:armadillo"
+    },
+    {
+      "type": "bongo.entity",
+      "weight": 12,
+      "value": "minecraft:bogged"
+    },
+    {
+      "type": "bongo.entity",
+      "weight": 10,
+      "value": "minecraft:breeze"
     },
     {
       "type": "bongo.advancement",
@@ -4064,6 +4590,61 @@
       "value": "minecraft:husbandry/complete_catalogue"
     },
     {
+      "type": "bongo.advancement",
+      "weight": 10,
+      "value": "minecraft:adventure/brush_armadillo"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 15,
+      "value": "minecraft:adventure/minecraft_trials_edition"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 7,
+      "value": "minecraft:adventure/lighten_up"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 12,
+      "value": "minecraft:adventure/under_lock_and_key"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 6,
+      "value": "minecraft:adventure/revaulting"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 3,
+      "value": "minecraft:adventure/blowback"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 10,
+      "value": "minecraft:adventure/crafters_crafting_crafters"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 8,
+      "value": "minecraft:adventure/who_needs_rockets"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 3,
+      "value": "minecraft:adventure/overoverkill"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 8,
+      "value": "minecraft:husbandry/remove_wolf_armor"
+    },
+    {
+      "type": "bongo.advancement",
+      "weight": 6,
+      "value": "minecraft:husbandry/repair_wolf_armor"
+    },
+    {
       "type": "bongo.biome",
       "weight": 20,
       "value": "minecraft:nether_wastes"
@@ -4227,6 +4808,26 @@
       "type": "bongo.biome",
       "weight": 15,
       "value": "minecraft:basalt_deltas"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 10,
+      "value": "minecraft:haste"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 8,
+      "value": "minecraft:wither"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 8,
+      "value": "minecraft:darkness"
+    },
+    {
+      "type": "bongo.effect",
+      "weight": 8,
+      "value": "minecraft:raid_omen"
     },
     {
       "type": "bongo.effect",
