@@ -2,6 +2,7 @@
   "game": {
     "win_condition": "bongo.default",
     "invulnerable": false,
+    "keep_food_and_air": false,
     "pvp": true,
     "friendly_fire": false,
     "lock_task_on_death": true,

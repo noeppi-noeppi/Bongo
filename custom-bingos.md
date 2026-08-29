@@ -12,7 +12,8 @@ Your settings should be defined in a file in `data/<datapack-id>/bingo_settings/
 {
   "game": {
     "win_condition": "bongo.default",
-    "invulnerable": true,
+    "invulnerable": false,
+    "keep_food_and_air": true,
     "pvp": false,
     "friendly_fire": false,
     "time": "unlimited",
@@ -83,7 +84,13 @@ The length of a completed row, column, or diagonal follows `game.size`.
 
 ### Invulnerable
 
-`game.invulnerable` is a boolean value that, when set to true, prevents all damage to players while the game is active except damage dealt by other players. It also refills hunger.
+`game.invulnerable` is a boolean value that, when set to true, prevents all damage to players while the game is active except damage dealt by other players. Hunger and air are controlled separately by `game.keep_food_and_air`.
+
+*Default: false*
+
+### Keep food and air
+
+`game.keep_food_and_air` is a boolean value that, when set to true, refills players' food level and air while the game is active. It does not prevent damage and does not refill saturation.
 
 *Default: true*
 

@@ -143,7 +143,7 @@ public class EventListener {
                     e.printStackTrace();
                 }
                 
-                if (bongo.getSettings().game().invulnerable()) {
+                if (bongo.getSettings().game().keepFoodAndAir()) {
                     player.getFoodData().setFoodLevel(20);
                     player.setAirSupply(player.getMaxAirSupply());
                 }

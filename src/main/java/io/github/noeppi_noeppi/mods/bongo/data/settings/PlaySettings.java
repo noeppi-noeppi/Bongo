@@ -12,6 +12,7 @@ import org.moddingx.libx.annotation.codec.PrimaryConstructor;
 public record PlaySettings(
         @Param WinCondition winCondition,
         boolean invulnerable,
+        boolean keepFoodAndAir,
         boolean pvp,
         boolean friendlyFire,
         @Dynamic TimeSetting time,
@@ -27,6 +28,7 @@ public record PlaySettings(
     
     public static final PlaySettings DEFAULT = new PlaySettings(
             WinCondition.DEFAULT,
+            false,
             true,
             false,
             false,
