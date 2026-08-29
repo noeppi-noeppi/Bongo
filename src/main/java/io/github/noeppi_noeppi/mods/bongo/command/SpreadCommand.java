@@ -14,7 +14,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.moddingx.libx.util.game.ServerMessages;
 
 import java.util.ArrayList;
@@ -44,7 +44,7 @@ public class SpreadCommand implements Command<CommandSourceStack> {
 
         Set<Team> teamSet = Util.PREFERRED_COLOR_ORDER.subList(0, teams).stream().map(bongo::getTeam).collect(Collectors.toSet());
         BongoChangeManyTeamsEvent event = new BongoChangeManyTeamsEvent(bongo, teamSet, Component.translatable("bongo.cmd.team.denied.many"));
-        if (MinecraftForge.EVENT_BUS.post(event)) {
+        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             throw new SimpleCommandExceptionType(event.getFailureMessage()).create();
         } else {
             int perTeam = players.size() / teams;

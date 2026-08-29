@@ -5,128 +5,123 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.runtime.IIngredientManager;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-public class JeiIntegration {
+public final class JeiIntegration {
+
+    @Nullable
+    private static Set<ItemStack> pendingStacks;
+    @Nullable
+    private static Set<ResourceLocation> pendingAdvancements;
+
+    private JeiIntegration() {
+    }
 
     public static void setBookmarks(Set<ItemStack> stacks, Set<ResourceLocation> advancements) {
         if (!ModList.get().isLoaded("jei")) return;
+
+        pendingStacks = Set.copyOf(stacks);
+        pendingAdvancements = Set.copyOf(advancements);
+        applyPendingBookmarks();
+    }
+
+    public static void runtimeAvailable() {
+        applyPendingBookmarks();
+    }
+
+    private static void applyPendingBookmarks() {
+        if (pendingStacks == null || pendingAdvancements == null) return;
+
         try {
-            Object bookmarkList = getBookmarkList();
+            IJeiRuntime runtime = BongoJeiPlugin.runtime;
+            if (runtime == null) return;
+
+            Object bookmarkList = getBookmarkList(runtime);
             clearBookmarks(bookmarkList);
-            
-            for (ItemStack stack : stacks) {
-                addBookmark(bookmarkList, VanillaTypes.ITEM_STACK, stack);
+
+            IIngredientManager ingredientManager = runtime.getIngredientManager();
+            for (ItemStack stack : pendingStacks) {
+                addBookmark(bookmarkList, ingredientManager, VanillaTypes.ITEM_STACK, stack);
             }
-            
+
             if (ModList.get().isLoaded("jea")) {
                 Object advancementType = Class.forName("de.melanx.jea.api.client.Jea").getField("ADVANCEMENT_TYPE").get(null);
-                for (ResourceLocation advancement : advancements) {
-                    addBookmark(bookmarkList, advancementType, getAdvancementIngredient(advancement));
+                for (ResourceLocation advancement : pendingAdvancements) {
+                    addBookmark(bookmarkList, ingredientManager, advancementType, getAdvancementIngredient(advancement));
                 }
             }
-            forceBookmarkUpdate(bookmarkList);
         } catch (ClassNotFoundException | NoClassDefFoundError e) {
-            e.printStackTrace();
-        } catch (Throwable t) {
-            BongoMod.logger.warn("Could not modify JEI bookmark list: ", t);
+            BongoMod.logger.warn("JEI or JEA changed an integration class; Bongo bookmarks could not be updated.", e);
+        } catch (Throwable throwable) {
+            BongoMod.logger.warn("Could not modify JEI bookmark list.", throwable);
         }
     }
 
-    private static Object getBookmarkList() throws ReflectiveOperationException {
-        Object jeiRuntime = BongoJeiPlugin.runtime;
-        if (jeiRuntime == null) throw new IllegalStateException("JEI runtime not available.");
-        Class<?> jeiRuntimeClass = Class.forName("mezz.jei.library.runtime.JeiRuntime");
-        Field bookmarkOverlayField = jeiRuntimeClass.getDeclaredField("bookmarkOverlay");
-        bookmarkOverlayField.setAccessible(true);
-        Object bookmarkOverlay = bookmarkOverlayField.get(jeiRuntime);
-        Class<?> bookmarkOverlayClass = Class.forName("mezz.jei.gui.overlay.bookmarks.BookmarkOverlay");
-        Field bookmarkListField = bookmarkOverlayClass.getDeclaredField("bookmarkList");
-        bookmarkListField.setAccessible(true);
+    private static Object getBookmarkList(IJeiRuntime runtime) throws ReflectiveOperationException {
+        Object bookmarkOverlay = runtime.getBookmarkOverlay();
+        Field bookmarkListField = findField(bookmarkOverlay.getClass(), "bookmarkList");
         return bookmarkListField.get(bookmarkOverlay);
     }
 
     private static void clearBookmarks(Object bookmarkList) throws ReflectiveOperationException {
-        Class<?> bookmarkListClass = Class.forName("mezz.jei.gui.bookmarks.BookmarkList");
-        Field objectListField = bookmarkListClass.getDeclaredField("list");
-        objectListField.setAccessible(true);
-        List<?> objectList = (List<?>) objectListField.get(bookmarkList);
-        objectList.clear();
-        forceBookmarkUpdate(bookmarkList);
+        Class<?> bookmarkClass = Class.forName("mezz.jei.gui.bookmarks.IBookmark");
+        Method remove = bookmarkList.getClass().getMethod("remove", bookmarkClass);
+        Field listField = findField(bookmarkList.getClass(), "bookmarksList", "list");
+        List<?> bookmarks = new ArrayList<>((List<?>) listField.get(bookmarkList));
+        for (Object bookmark : bookmarks) {
+            remove.invoke(bookmarkList, bookmark);
+        }
     }
 
-    private static void addBookmark(Object bookmarkList, Object ingredientType, Object bookmark) throws ReflectiveOperationException {
-        if (bookmark != null) {
-            Class<?> bookmarkListClass = Class.forName("mezz.jei.gui.bookmarks.BookmarkList");
-            Field ingredientmanagerField = bookmarkListClass.getDeclaredField("ingredientManager");
-            ingredientmanagerField.setAccessible(true);
-            Object ingredientManager = ingredientmanagerField.get(bookmarkList);
-            Class<?> typedIngredientClass = Class.forName("mezz.jei.library.ingredients.TypedIngredient");
-            Method createMethod = typedIngredientClass.getDeclaredMethod("createAndFilterInvalid", IIngredientManager.class, IIngredientType.class, Object.class);
-            createMethod.setAccessible(true);
-            //noinspection JavaReflectionInvocation,unchecked
-            Optional<Object> typedIngredient = (Optional<Object>) createMethod.invoke(null, ingredientManager, ingredientType, bookmark);
-            if (typedIngredient.isPresent()) {
-                Method addMethod = bookmarkListClass.getDeclaredMethod("add", ITypedIngredient.class);
-                addMethod.setAccessible(true);
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void addBookmark(Object bookmarkList, IIngredientManager ingredientManager, Object ingredientType, @Nullable Object ingredient) throws ReflectiveOperationException {
+        if (ingredient == null) return;
+
+        Optional<?> typed = ingredientManager.createTypedIngredient((IIngredientType) ingredientType, ingredient, false);
+        if (typed.isEmpty()) {
+            BongoMod.logger.warn("Failed to create JEI ingredient for Bongo bookmark: {}", ingredient);
+            return;
+        }
+
+        Field bookmarkFactoryField = findField(bookmarkList.getClass(), "bookmarkFactory");
+        Object bookmarkFactory = bookmarkFactoryField.get(bookmarkList);
+        Method create = bookmarkFactory.getClass().getMethod("create", ITypedIngredient.class);
+        Object ingredientBookmark = create.invoke(bookmarkFactory, typed.get());
+
+        Class<?> bookmarkClass = Class.forName("mezz.jei.gui.bookmarks.IBookmark");
+        Method add = bookmarkList.getClass().getMethod("add", bookmarkClass);
+        add.invoke(bookmarkList, ingredientBookmark);
+    }
+
+    private static Field findField(Class<?> type, String... names) throws NoSuchFieldException {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            for (String name : names) {
                 try {
-                    //noinspection JavaReflectionInvocation
-                    addMethod.invoke(bookmarkList, typedIngredient.get());
-                } catch (Exception e) {
-                    // Something seems to throw an exception here occasionally.
-                    // Ignore it, so the other elements can be added as well.
+                    Field field = current.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return field;
+                } catch (NoSuchFieldException ignored) {
                 }
-            } else {
-                BongoMod.logger.warn("Failed to create JEI ingredient of bookmark object: " + bookmark);
             }
         }
+        throw new NoSuchFieldException(String.join(" or ", names) + " in " + type.getName());
     }
 
-    // forces an update. clear will do this automatically.
-    private static void forceBookmarkUpdate(Object bookmarkList) throws ReflectiveOperationException {
-        Class<?> bookmarkListClass = Class.forName("mezz.jei.gui.bookmarks.BookmarkList");
-        Method notifyListenersOfChangeMethod = bookmarkListClass.getDeclaredMethod("notifyListenersOfChange");
-        notifyListenersOfChangeMethod.setAccessible(true);
-        try {
-            notifyListenersOfChangeMethod.invoke(bookmarkList);
-        } catch (Exception e) {
-            // Something seems to throw an exception here occasionally.
-            // Ignore it, so the other update work is done.
-        }
-        Field bookmarkConfigField = bookmarkListClass.getDeclaredField("bookmarkConfig");
-        bookmarkConfigField.setAccessible(true);
-        Object bookmarkConfig = bookmarkConfigField.get(bookmarkList);
-        Field ingredientmanagerField = bookmarkListClass.getDeclaredField("ingredientManager");
-        ingredientmanagerField.setAccessible(true);
-        Object ingredientManager = ingredientmanagerField.get(bookmarkList);
-        Field ingredientListField = bookmarkListClass.getDeclaredField("list");
-        ingredientListField.setAccessible(true);
-        Object ingredientList = ingredientListField.get(bookmarkList);
-        Class<?> bookmarkConfigClass = Class.forName("mezz.jei.gui.config.BookmarkConfig");
-        Method saveBookmarksMethod = bookmarkConfigClass.getDeclaredMethod("saveBookmarks", IIngredientManager.class, List.class);
-        saveBookmarksMethod.setAccessible(true);
-        //noinspection JavaReflectionInvocation
-        saveBookmarksMethod.invoke(bookmarkConfig, ingredientManager, ingredientList);
-    }
-    
     @Nullable
     private static Object getAdvancementIngredient(ResourceLocation id) throws ReflectiveOperationException {
-        if (!ModList.get().isLoaded("jea")) {
-            return null;
-        } else {
-            Class<?> jeaClass = Class.forName("de.melanx.jea.api.client.Jea");
-            Method getAdvancementMethod = jeaClass.getDeclaredMethod("getAdvancement", ResourceLocation.class);
-            getAdvancementMethod.setAccessible(true);
-            return getAdvancementMethod.invoke(null, id);
-        }
+        Class<?> jeaClass = Class.forName("de.melanx.jea.api.client.Jea");
+        Method getAdvancement = jeaClass.getMethod("getAdvancement", ResourceLocation.class);
+        return getAdvancement.invoke(null, id);
     }
 }

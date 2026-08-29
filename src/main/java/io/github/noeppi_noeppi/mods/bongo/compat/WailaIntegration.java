@@ -6,8 +6,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;
@@ -25,7 +25,7 @@ public class WailaIntegration implements IWailaPlugin {
                     if (bongo.active()) {
                         Block block = accessor.getLevel().getBlockState(hit.getBlockPos()).getBlock();
                         if (bongo.isTooltipStack(new ItemStack(block))) {
-                            tooltip.add(Util.REQUIRED_ITEM);
+                            tooltip.getTooltip().add(Util.REQUIRED_ITEM);
                         }
                     }
                 }

@@ -12,6 +12,7 @@ import org.moddingx.libx.annotation.codec.PrimaryConstructor;
 public record PlaySettings(
         @Param WinCondition winCondition,
         boolean invulnerable,
+        boolean keepFoodAndAir,
         boolean pvp,
         boolean friendlyFire,
         @Dynamic TimeSetting time,
@@ -19,13 +20,15 @@ public record PlaySettings(
         boolean lockTaskOnDeath,
         int teleportsPerTeam,
         boolean leaderboard,
-        boolean lockout
+        boolean lockout,
+        int size
 ) {
     
     public static final Codec<PlaySettings> CODEC = Codecs.get(BongoMod.class, PlaySettings.class);
     
     public static final PlaySettings DEFAULT = new PlaySettings(
             WinCondition.DEFAULT,
+            false,
             true,
             false,
             false,
@@ -34,6 +37,13 @@ public record PlaySettings(
             false,
             0,
             false,
-            false
+            false,
+            5
     );
+
+    public PlaySettings {
+        if (size != 5 && size != 7 && size != 9) {
+            throw new IllegalArgumentException("Bingo card size must be 5, 7, or 9: " + size);
+        }
+    }
 }

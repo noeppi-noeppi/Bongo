@@ -11,7 +11,7 @@ import io.github.noeppi_noeppi.mods.bongo.util.Messages;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 public class LeaveCommand implements Command<CommandSourceStack> {
 
@@ -32,7 +32,7 @@ public class LeaveCommand implements Command<CommandSourceStack> {
         }
         
         BongoChangeTeamEvent event = new BongoChangeTeamEvent(player, bongo, team, null, Component.translatable("bongo.cmd.team.denied.leave"));
-        if (MinecraftForge.EVENT_BUS.post(event)) {
+        if (NeoForge.EVENT_BUS.post(event).isCanceled()) {
             throw new SimpleCommandExceptionType(event.getFailureMessage()).create();
         } else {
             team.removePlayer(player);

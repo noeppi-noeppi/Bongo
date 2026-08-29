@@ -11,18 +11,20 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.ServerStatsCounter;
+import net.minecraft.stats.Stat;
+import net.minecraft.stats.StatType;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.moddingx.libx.render.RenderHelper;
 
 import javax.annotation.Nullable;
@@ -34,7 +36,7 @@ public class TaskTypeStat implements TaskType<StatAndValue> {
 
     public static final TaskTypeStat INSTANCE = new TaskTypeStat();
     
-    public static final ResourceLocation STAT_ICONS_TEXTURE = new ResourceLocation("minecraft", "textures/gui/container/stats_icons.png");
+    public static final ResourceLocation STAT_ICONS_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/stats_icons.png");
 
     private TaskTypeStat() {
 
@@ -72,12 +74,12 @@ public class TaskTypeStat implements TaskType<StatAndValue> {
             return Component.literal(Util.resourceStr(rl));
         }
         //noinspection ConstantConditions
-        return Component.translatable("stat_type." + ForgeRegistries.STAT_TYPES.getKey(element.stat().getType()).toString().replace(':', '.')).append(Component.literal(" ")).append(cmp);
+        return Component.translatable("stat_type." + BuiltInRegistries.STAT_TYPE.getKey(element.stat().getType()).toString().replace(':', '.')).append(Component.literal(" ")).append(cmp);
     }
 
     @Override
     public Comparator<StatAndValue> order() {
-        return Comparator.<StatAndValue, ResourceLocation>comparing(stat -> ForgeRegistries.STAT_TYPES.getKey(stat.stat().getType()), Util.COMPARE_RESOURCE)
+        return Comparator.<StatAndValue, ResourceLocation>comparing(stat -> BuiltInRegistries.STAT_TYPE.getKey(stat.stat().getType()), Util.COMPARE_RESOURCE)
                 .thenComparing(StatAndValue::getValueId, Util.COMPARE_RESOURCE)
                 .thenComparingInt(StatAndValue::value);
     }
@@ -91,15 +93,23 @@ public class TaskTypeStat implements TaskType<StatAndValue> {
     public Stream<StatAndValue> listElements(MinecraftServer server, @Nullable ServerPlayer player) {
         if (player != null) {
             ServerStatsCounter mgr = server.getPlayerList().getPlayerStats(player);
-            return mgr.stats.object2IntEntrySet().stream().filter(entry -> entry.getIntValue() > 0).map(entry -> new StatAndValue(entry.getKey(), entry.getIntValue()));
+            return streamAllStats().filter(stat -> mgr.getValue(stat) > 0).map(stat -> new StatAndValue(stat, mgr.getValue(stat)));
         } else {
-            return ForgeRegistries.STAT_TYPES.getEntries().stream()
+            return BuiltInRegistries.STAT_TYPE.entrySet().stream()
                     .map(entry -> Map.entry(entry.getKey().location(), entry.getValue()))
                     .flatMap(entry -> entry.getValue().getRegistry().entrySet().stream()
                             .map(Map.Entry::getValue)
                             .map(obj -> new StatAndValue(entry.getValue().get(obj), 1))
                     );
         }
+    }
+
+    public static Stream<Stat<?>> streamAllStats() {
+        return BuiltInRegistries.STAT_TYPE.stream().flatMap(TaskTypeStat::streamStats);
+    }
+
+    private static <T> Stream<Stat<?>> streamStats(StatType<T> type) {
+        return type.getRegistry().stream().map(value -> type.get(value));
     }
 
     @Override
@@ -148,7 +158,7 @@ public class TaskTypeStat implements TaskType<StatAndValue> {
         } else {
             boolean foundCustomTex = false;
             if (Stats.CUSTOM.equals(element.stat().getType()) && element.stat().getValue() instanceof ResourceLocation) {
-                ResourceLocation textureLocation = new ResourceLocation(((ResourceLocation) element.stat().getValue()).getNamespace(), "textures/icon/stat/" + ((ResourceLocation) element.stat().getValue()).getPath() + ".png");
+                ResourceLocation textureLocation = ResourceLocation.fromNamespaceAndPath(((ResourceLocation) element.stat().getValue()).getNamespace(), "textures/icon/stat/" + ((ResourceLocation) element.stat().getValue()).getPath() + ".png");
                 RenderSystem.setShaderTexture(0, textureLocation);
                 AbstractTexture texture = mc.getTextureManager().getTexture(textureLocation);
                 //noinspection ConstantConditions

@@ -1,95 +1,71 @@
 package io.github.noeppi_noeppi.mods.bongo.data;
 
 import com.mojang.serialization.Codec;
-import net.minecraft.world.phys.shapes.BooleanOp;
 
-import java.util.function.Function;
-
-import static io.github.noeppi_noeppi.mods.bongo.data.WinValues.*;
+import java.util.function.BiPredicate;
 
 public enum WinCondition {
 
-    ONE("bongo.one", one()),
-    ALL("bongo.all", all()),
-    ROWS("bongo.rows", when(VALUES_ROWS)),
-    COLUMNS("bongo.columns", when(VALUES_COLS)),
-    DIAGONALS("bongo.diagonals", when(VALUES_DIAGONAL)),
-    ROWS_AND_COLUMNS("bongo.rows_and_columns", compose(BooleanOp.OR, ROWS, COLUMNS)),
-    DEFAULT("bongo.default", compose(BooleanOp.OR, ROWS, COLUMNS, DIAGONALS)),
-    ROW_AND_COLUMN("bongo.row_and_column", compose(BooleanOp.AND, ROWS, COLUMNS));
-    
-    public static final Codec<WinCondition> CODEC = Codec.STRING.xmap(WinCondition::getWinOrDefault, wc -> wc.id);
+    ONE("bongo.one", (completion, size) -> completion.count() > 0),
+    ALL("bongo.all", (completion, size) -> completion.count() == size * size),
+    ROWS("bongo.rows", WinCondition::hasRow),
+    COLUMNS("bongo.columns", WinCondition::hasColumn),
+    DIAGONALS("bongo.diagonals", WinCondition::hasDiagonal),
+    ROWS_AND_COLUMNS("bongo.rows_and_columns", (completion, size) -> hasRow(completion, size) || hasColumn(completion, size)),
+    DEFAULT("bongo.default", (completion, size) -> hasRow(completion, size) || hasColumn(completion, size) || hasDiagonal(completion, size)),
+    ROW_AND_COLUMN("bongo.row_and_column", (completion, size) -> hasRow(completion, size) && hasColumn(completion, size));
+
+    public static final Codec<WinCondition> CODEC = Codec.STRING.xmap(WinCondition::getWinOrDefault, condition -> condition.id);
 
     public final String id;
-    private final Function<TeamCompletion, Boolean> won;
+    private final BiPredicate<TeamCompletion, Integer> won;
 
-    WinCondition(String id, Function<TeamCompletion, Boolean> won) {
+    WinCondition(String id, BiPredicate<TeamCompletion, Integer> won) {
         this.id = id;
         this.won = won;
     }
 
-    public boolean won(TeamCompletion completion) {
-        return won.apply(completion);
+    public boolean won(TeamCompletion completion, int size) {
+        return won.test(completion, size);
     }
 
     public static WinCondition getWin(String id) {
-        for (WinCondition wc : values()) {
-            if (wc.id.equalsIgnoreCase(id)) {
-                return wc;
-            }
+        for (WinCondition condition : values()) {
+            if (condition.id.equalsIgnoreCase(id)) return condition;
         }
         return null;
     }
 
     public static WinCondition getWinOrDefault(String id) {
-        for (WinCondition wc : values()) {
-            if (wc.id.equalsIgnoreCase(id))
-                return wc;
+        WinCondition condition = getWin(id);
+        return condition == null ? DEFAULT : condition;
+    }
+
+    private static boolean hasRow(TeamCompletion completion, int size) {
+        for (int y = 0; y < size; y++) {
+            boolean complete = true;
+            for (int x = 0; x < size; x++) complete &= completion.has(x + size * y);
+            if (complete) return true;
         }
-        return DEFAULT;
+        return false;
     }
 
-    private static Function<TeamCompletion, Boolean> when(int[][] winValues) {
-        return completion -> {
-            wincheck:
-            for (int[] win : winValues) {
-                for (int slot : win) {
-                    if (!completion.has(slot))
-                        continue wincheck;
-                }
-                return true;
-            }
-            return false;
-        };
+    private static boolean hasColumn(TeamCompletion completion, int size) {
+        for (int x = 0; x < size; x++) {
+            boolean complete = true;
+            for (int y = 0; y < size; y++) complete &= completion.has(x + size * y);
+            if (complete) return true;
+        }
+        return false;
     }
 
-    @SuppressWarnings("SameParameterValue")
-    private static Function<TeamCompletion, Boolean> compose(BooleanOp combine, WinCondition c1, WinCondition c2) {
-        return completion -> combine.apply(c1.won(completion), c2.won(completion));
-    }
-
-    @SuppressWarnings("SameParameterValue")
-    private static Function<TeamCompletion, Boolean> compose(BooleanOp combine, WinCondition c1, WinCondition c2, WinCondition c3) {
-        return completion -> combine.apply(combine.apply(c1.won(completion), c2.won(completion)), c3.won(completion));
-    }
-
-    private static Function<TeamCompletion, Boolean> one() {
-        return completion -> {
-            for (int i = 0; i < 25; i++) {
-                if (completion.has(i))
-                    return true;
-            }
-            return false;
-        };
-    }
-
-    private static Function<TeamCompletion, Boolean> all() {
-        return completion -> {
-            for (int i = 0; i < 25; i++) {
-                if (!completion.has(i))
-                    return false;
-            }
-            return true;
-        };
+    private static boolean hasDiagonal(TeamCompletion completion, int size) {
+        boolean descending = true;
+        boolean ascending = true;
+        for (int i = 0; i < size; i++) {
+            descending &= completion.has(i + size * i);
+            ascending &= completion.has((size - 1 - i) + size * i);
+        }
+        return descending || ascending;
     }
 }

@@ -10,24 +10,22 @@ import io.github.noeppi_noeppi.mods.bongo.data.WinCondition;
 import io.github.noeppi_noeppi.mods.bongo.task.Task;
 import io.github.noeppi_noeppi.mods.bongo.util.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.DyeColor;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.moddingx.libx.render.RenderHelper;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-public class RenderOverlay implements IGuiOverlay {
+public class RenderOverlay {
     
     public static RenderOverlay INSTANCE = new RenderOverlay();
     
@@ -35,23 +33,22 @@ public class RenderOverlay implements IGuiOverlay {
         
     }
 
-    public static final ResourceLocation BINGO_TEXTURE = new ResourceLocation(BongoMod.getInstance().modid, "textures/overlay/bingo.png");
-    public static final ResourceLocation BINGO_SLOTS_TEXTURE = new ResourceLocation(BongoMod.getInstance().modid, "textures/overlay/bingo_slots.png");
-    public static final ResourceLocation BEACON_TEXTURE = new ResourceLocation("minecraft", "textures/gui/container/beacon.png");
-    public static final ResourceLocation BARRIER_TEXTURE = new ResourceLocation("minecraft", "textures/item/barrier.png");
-    public static final ResourceLocation COMPLETED_TEXTURE = new ResourceLocation(BongoMod.getInstance().modid, "textures/overlay/completed_rects.png");
-    public static final ResourceLocation ICONS_TEXTURE = new ResourceLocation(BongoMod.getInstance().modid, "textures/overlay/icons.png");
+    public static final ResourceLocation BINGO_TEXTURE = ResourceLocation.fromNamespaceAndPath(BongoMod.getInstance().modid, "textures/overlay/bingo.png");
+    public static final ResourceLocation BINGO_SLOTS_TEXTURE = ResourceLocation.fromNamespaceAndPath(BongoMod.getInstance().modid, "textures/overlay/bingo_slots.png");
+    public static final ResourceLocation BEACON_TEXTURE = ResourceLocation.withDefaultNamespace("textures/gui/container/beacon.png");
+    public static final ResourceLocation BARRIER_TEXTURE = ResourceLocation.withDefaultNamespace("textures/item/barrier.png");
+    public static final ResourceLocation COMPLETED_TEXTURE = ResourceLocation.fromNamespaceAndPath(BongoMod.getInstance().modid, "textures/overlay/completed_rects.png");
+    public static final ResourceLocation ICONS_TEXTURE = ResourceLocation.fromNamespaceAndPath(BongoMod.getInstance().modid, "textures/overlay/icons.png");
 
     public static final Set<ResourceLocation> HIDDEN_OVERLAYS = Set.of(
-            VanillaGuiOverlay.CHAT_PANEL.id(),
-            VanillaGuiOverlay.DEBUG_TEXT.id(),
-            VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(),
-            VanillaGuiOverlay.PLAYER_LIST.id()
+            VanillaGuiLayers.CHAT,
+            VanillaGuiLayers.DEBUG_OVERLAY,
+            VanillaGuiLayers.BOSS_OVERLAY,
+            VanillaGuiLayers.TAB_LIST
     );
     
-    @SubscribeEvent
-    public static void renderGuiPart(RenderGuiOverlayEvent.Pre event) {
-        if (HIDDEN_OVERLAYS.contains(event.getOverlay().id())) {
+    public static void renderGuiPart(RenderGuiLayerEvent.Pre event) {
+        if (HIDDEN_OVERLAYS.contains(event.getName())) {
             if (Keybinds.BIG_OVERLAY.isDown() && Minecraft.getInstance().level != null) {
                 Bongo bongo = Bongo.get(Minecraft.getInstance().level);
                 if (bongo.active()) {
@@ -61,15 +58,17 @@ public class RenderOverlay implements IGuiOverlay {
         }
     }
 
-    @Override
-    public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int width, int height) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && mc.player != null && mc.screen == null && (!mc.options.renderDebug || Keybinds.BIG_OVERLAY.isDown())) {
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
+        if (mc.level != null && mc.player != null && mc.screen == null && (!mc.gui.getDebugOverlay().showDebugScreen() || Keybinds.BIG_OVERLAY.isDown())) {
             Bongo bongo = Bongo.get(mc.level);
             Team team = bongo.getTeam(mc.player);
             if (bongo.active() && (!bongo.running() || team != null)) {
-                gui.setupOverlayRenderState(false, false);
                 graphics.pose().pushPose();
+                int cardSize = bongo.cardSize();
+                int boardPixels = 3 + (27 * cardSize);
                 
                 double padding = 5;
                 double px = height / 3.5d;
@@ -89,15 +88,23 @@ public class RenderOverlay implements IGuiOverlay {
                 }
 
                 graphics.pose().translate(x, y, 0);
-                graphics.pose().scale((float) (px / 138), (float) (px / 138), 1);
+                graphics.pose().scale((float) (px / boardPixels), (float) (px / boardPixels), 1);
 
-                graphics.blit(BINGO_TEXTURE, 0, 0, 0, 0, 138, 138, 256, 256);
+                if (cardSize == 5) {
+                    graphics.blit(BINGO_TEXTURE, 0, 0, 0, 0, 138, 138, 256, 256);
+                } else {
+                    graphics.fill(0, 0, boardPixels, boardPixels, 0xDD191919);
+                    graphics.fill(0, 0, boardPixels, 2, 0xFFE6C35C);
+                    graphics.fill(0, boardPixels - 2, boardPixels, boardPixels, 0xFFE6C35C);
+                    graphics.fill(0, 0, 2, boardPixels, 0xFFE6C35C);
+                    graphics.fill(boardPixels - 2, 0, boardPixels, boardPixels, 0xFFE6C35C);
+                }
 
                 graphics.pose().translate(2, 2, 10);
 
-                for (int ySlot = 0; ySlot < 5; ySlot++) {
-                    for (int xSlot = 0; xSlot < 5; xSlot++) {
-                        int slot = xSlot + (5 * ySlot);
+                for (int ySlot = 0; ySlot < cardSize; ySlot++) {
+                    for (int xSlot = 0; xSlot < cardSize; xSlot++) {
+                        int slot = xSlot + (cardSize * ySlot);
                         List<Integer> colorCodes = new ArrayList<>();
                         for (DyeColor dc : DyeColor.values()) {
                             if (!bongo.getTeam(dc).isEmpty() && bongo.getTeam(dc).completion().has(slot))
@@ -115,9 +122,9 @@ public class RenderOverlay implements IGuiOverlay {
 
                 graphics.pose().translate(-2, -2, 10);
 
-                for (int ySlot = 0; ySlot < 5; ySlot++) {
-                    for (int xSlot = 0; xSlot < 5; xSlot++) {
-                        int slot = xSlot + (5 * ySlot);
+                for (int ySlot = 0; ySlot < cardSize; ySlot++) {
+                    for (int xSlot = 0; xSlot < cardSize; xSlot++) {
+                        int slot = xSlot + (cardSize * ySlot);
 
                         graphics.pose().pushPose();
                         graphics.pose().translate(6 + (27 * xSlot), 6 + (27 * ySlot), 0);
@@ -130,9 +137,9 @@ public class RenderOverlay implements IGuiOverlay {
 
                 graphics.pose().translate(7, 7, 0);
 
-                for (int ySlot = 0; ySlot < 5; ySlot++) {
-                    for (int xSlot = 0; xSlot < 5; xSlot++) {
-                        int slot = xSlot + (5 * ySlot);
+                for (int ySlot = 0; ySlot < cardSize; ySlot++) {
+                    for (int xSlot = 0; xSlot < cardSize; xSlot++) {
+                        int slot = xSlot + (cardSize * ySlot);
                         Task task = bongo.task(slot);
 
                         graphics.pose().pushPose();
@@ -227,9 +234,9 @@ public class RenderOverlay implements IGuiOverlay {
 
                     if (!lines.isEmpty()) {
                         if (ClientConfig.bongoMapOnTheRight.get()) {
-                            graphics.pose().translate(124, 133, 800);
+                            graphics.pose().translate(boardPixels - 14, boardPixels - 5, 800);
                         } else {
-                            graphics.pose().translate(0, 133, 800);
+                            graphics.pose().translate(0, boardPixels - 5, 800);
                         }
                         graphics.pose().scale(1.3f, 1.3f, 1);
                         

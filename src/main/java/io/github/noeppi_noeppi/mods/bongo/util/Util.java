@@ -8,6 +8,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -27,7 +29,6 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -91,6 +92,18 @@ public class Util {
         return copy.equals(actual);
     }
 
+    public static boolean matchesComponents(ItemStack required, ItemStack actual) {
+        for (Map.Entry<DataComponentType<?>, Optional<?>> entry : required.getComponentsPatch().entrySet()) {
+            Object actualValue = actual.get((DataComponentType<Object>) entry.getKey());
+            if (entry.getValue().isPresent()) {
+                if (!Objects.equals(entry.getValue().get(), actualValue)) return false;
+            } else if (actualValue != null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public static String formatTime(int hours, int minutes, int seconds) {
         if (hours == 0) {
             return minutes + ":" + String.format("%02d", seconds);
@@ -117,11 +130,7 @@ public class Util {
     }
     
     public static Optional<ResourceLocation> biome(ServerLevel level, BlockPos pos) {
-        return join(level.getBiome(pos).unwrap()
-                .mapLeft(ResourceKey::location)
-                .mapLeft(Optional::of)
-                .mapRight(ForgeRegistries.BIOMES::getKey)
-                .mapRight(Optional::ofNullable));
+        return level.getBiome(pos).unwrapKey().map(ResourceKey::location);
     }
     
     public static <T> T join(Either<? extends T, ? extends T> either) {
@@ -162,11 +171,12 @@ public class Util {
                         }
                     });
                 }
+                bongo.checkWin();
             }
         }
     }
     
     public static Holder<SoundEvent> sound(SoundEvent event) {
-        return ForgeRegistries.SOUND_EVENTS.getHolder(event).orElseGet(() -> Holder.direct(event));
+        return BuiltInRegistries.SOUND_EVENT.wrapAsHolder(event);
     }
 }

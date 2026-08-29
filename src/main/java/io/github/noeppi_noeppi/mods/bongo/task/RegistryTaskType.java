@@ -3,8 +3,8 @@ package io.github.noeppi_noeppi.mods.bongo.task;
 
 import com.mojang.serialization.MapCodec;
 import io.github.noeppi_noeppi.mods.bongo.util.Util;
+import net.minecraft.core.Registry;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.registries.IForgeRegistry;
 
 import java.util.Comparator;
 import java.util.Objects;
@@ -12,9 +12,9 @@ import java.util.Objects;
 public abstract class RegistryTaskType<T> implements TaskType<T> {
     
     private final Class<T> cls;
-    private final IForgeRegistry<T> registry;
+    private final Registry<T> registry;
 
-    protected RegistryTaskType(Class<T> cls, IForgeRegistry<T> registry) {
+    protected RegistryTaskType(Class<T> cls, Registry<T> registry) {
         this.cls = cls;
         this.registry = registry;
     }
@@ -26,7 +26,7 @@ public abstract class RegistryTaskType<T> implements TaskType<T> {
 
     @Override
     public MapCodec<T> codec() {
-        return this.registry.getCodec().fieldOf("value");
+        return this.registry.byNameCodec().fieldOf("value");
     }
 
     @Override

@@ -3,12 +3,10 @@ package io.github.noeppi_noeppi.mods.bongo.util;
 import com.mojang.serialization.Codec;
 import io.github.noeppi_noeppi.mods.bongo.BongoMod;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.tags.ITag;
-import net.minecraftforge.registries.tags.ITagManager;
 import org.moddingx.libx.annotation.api.Codecs;
 import org.moddingx.libx.annotation.codec.PrimaryConstructor;
 import org.moddingx.libx.util.lazy.CachedValue;
@@ -34,10 +32,7 @@ public final class TagWithCount {
         this.key = TagKey.create(Registries.ITEM, id);
         this.contains = new CachedValue<>(() -> {
             try {
-                ITagManager<Item> mgr = Objects.requireNonNull(ForgeRegistries.ITEMS.tags());
-                if (!mgr.isKnownTagName(this.key)) return item -> false;
-                ITag<Item> theTag = mgr.getTag(this.key);
-                return theTag::contains;
+                return item -> item.builtInRegistryHolder().is(this.key);
             } catch (Exception e) {
                 e.printStackTrace();
                 return item -> false;
@@ -45,9 +40,9 @@ public final class TagWithCount {
         });
         this.itemList = new CachedValue<>(() -> {
             try {
-                ITagManager<Item> mgr = Objects.requireNonNull(ForgeRegistries.ITEMS.tags());
-                if (!mgr.isKnownTagName(this.key)) return List.of();
-                return mgr.getTag(this.key).stream().toList();
+                return BuiltInRegistries.ITEM.getTag(this.key)
+                        .map(tag -> tag.stream().map(holder -> holder.value()).toList())
+                        .orElse(List.of());
             } catch (Exception e) {
                 e.printStackTrace();
                 return List.of();

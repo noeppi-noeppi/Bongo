@@ -1,32 +1,120 @@
-buildscript {
-    apply from: 'https://moddingx.github.io/ModUtils/v5/buildscript.gradle', to: buildscript
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.144'
+    id 'idea'
 }
 
-apply from: 'https://moddingx.github.io/ModUtils/v5/mod.gradle'
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
-    maven { url = 'https://maven.moddingx.org/' }
-    maven { url = 'https://maven.melanx.de/' }
-    maven { url = 'https://maven.blamejared.com/' }
-    maven { url = 'https://maven.theillusivec4.top/' }
-    maven { url = 'https://www.cursemaven.com' }
+    maven {
+        name = 'ModdingX Maven'
+        url = 'https://maven.moddingx.org/release'
+    }
+    maven {
+        name = 'MelanX Maven'
+        url = 'https://maven.melanx.de/release'
+    }
+    maven {
+        name = 'Curios Maven'
+        url = 'https://maven.theillusivec4.top/'
+    }
+    maven {
+        name = 'JEI Maven'
+        url = 'https://maven.blamejared.com/'
+    }
+    maven {
+        name = 'Modrinth Maven'
+        url = 'https://api.modrinth.com/maven'
+    }
+}
+
+neoForge {
+    version = neo_version
+
+    parchment {
+        mappingsVersion = parchment_mappings_version
+        minecraftVersion = parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+        }
+
+        data {
+            data()
+            programArguments.addAll '--mod', mod_id, '--all', '--output', file('src/generated/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath
+        }
+
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
-    annotationProcessor fg.deobf('org.moddingx:LibX:1.20.1-5.0.13')
+    annotationProcessor "org.moddingx:LibX:${minecraft_version}-${libx_version}"
+    implementation "org.moddingx:LibX:${minecraft_version}-${libx_version}"
 
-    implementation fg.deobf('org.moddingx:LibX:1.20.1-5.0.13')
-    compileOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.2.0-beta.3+1.20.1:api')
-    runtimeOnly fg.deobf('de.melanx:JustEnoughAdvancements:1.20.1-5.0.2')
-    compileOnly fg.deobf('de.melanx:SkyblockBuilder:1.20.1-5.0.12')
-    implementation fg.deobf('io.github.noeppi_noeppi.mods:MineMention:1.20.1-3.0.1')
-    implementation fg.deobf('curse.maven:jade-324717:4986594') // Jade-1.20.1-forge-11.7.1.jar
-    
-    implementation fg.deobf('mezz.jei:jei-1.20.1-common-api:15.2.0.27')
-    implementation fg.deobf('mezz.jei:jei-1.20.1-forge-api:15.2.0.27')
-    runtimeOnly fg.deobf('mezz.jei:jei-1.20.1-forge:15.2.0.27')
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+    compileOnly "de.melanx:SkyblockBuilder:${skyblock_builder_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    localRuntime "de.melanx:JustEnoughAdvancements:${jea_version}"
+    compileOnly "maven.modrinth:jade:${jade_version}"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.4"
 }
 
-compileJava.options.compilerArgs += [
-        '-Amod.properties.strict_onlyin=true'
-]
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+    options.compilerArgs += ['-Amod.properties.strict_onlyin=true', '-Xmaxerrs', '1000']
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replacements = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version_range: neo_version_range,
+            loader_version_range: loader_version_range,
+            mod_version: mod_version
+    ]
+    inputs.properties replacements
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand replacements
+    }
+}
+
+sourceSets.main.resources.srcDir('src/generated/resources')

@@ -3,7 +3,7 @@ package io.github.noeppi_noeppi.mods.bongo.event;
 import io.github.noeppi_noeppi.mods.bongo.Bongo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.bus.api.Event;
 
 /**
  * Posted on the forge bus to pick a world for the bingo game

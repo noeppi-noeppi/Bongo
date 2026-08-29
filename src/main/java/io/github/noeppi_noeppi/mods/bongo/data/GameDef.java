@@ -14,7 +14,6 @@ public class GameDef {
     public final GameSettings settings;
 
     public GameDef(GameTasks tasks, GameSettings settings) {
-        System.err.println(settings);
         this.tasks = tasks;
         this.settings = settings;
     }
@@ -24,7 +23,7 @@ public class GameDef {
             bongo.stop();
         }
         
-        Either<List<Task>, String> taskList = tasks.getBingoTasks();
+        Either<List<Task>, String> taskList = tasks.getBingoTasks(settings.game().size());
         if (taskList.right().isPresent() || taskList.left().isEmpty()) {
             return taskList.right().isPresent() ? taskList.right().get() : "Unknown Error";
         }

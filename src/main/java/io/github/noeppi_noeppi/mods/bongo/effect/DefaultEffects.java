@@ -6,6 +6,7 @@ import io.github.noeppi_noeppi.mods.bongo.event.BongoStartEvent;
 import io.github.noeppi_noeppi.mods.bongo.event.BongoTaskEvent;
 import io.github.noeppi_noeppi.mods.bongo.event.BongoWinEvent;
 import io.github.noeppi_noeppi.mods.bongo.util.Util;
+import io.github.noeppi_noeppi.mods.bongo.task.TaskTypeStat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -14,12 +15,11 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.server.commands.AdvancementCommands;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.ServerStatsCounter;
 import net.minecraft.world.level.GameType;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
 import java.util.Comparator;
 import java.util.List;
@@ -34,12 +34,11 @@ public class DefaultEffects {
             event.getLevel().setDayTime(600);
         }
         if (!keep.contains(KeptLevelData.weather)) {
-            event.getLevel().serverLevelData.setRaining(false);
-            event.getLevel().serverLevelData.setThundering(false);
+            event.getLevel().setWeatherParameters(0, 0, false, false);
         }
         if (!keep.contains(KeptLevelData.wandering_trader_time)) {
-            event.getLevel().serverLevelData.setWanderingTraderSpawnDelay(24000);
-            event.getLevel().serverLevelData.setWanderingTraderSpawnChance(25);
+            event.getLevel().getServer().getWorldData().overworldData().setWanderingTraderSpawnDelay(24000);
+            event.getLevel().getServer().getWorldData().overworldData().setWanderingTraderSpawnChance(25);
         }
     }
 
@@ -58,11 +57,13 @@ public class DefaultEffects {
             event.getPlayer().setGameMode(GameType.SURVIVAL);
         }
         if (!keep.contains(KeptLevelData.advancements)) {
-            AdvancementCommands.Action.REVOKE.perform(event.getPlayer(), event.getLevel().getServer().getAdvancements().getAllAdvancements());
+            event.getLevel().getServer().getAdvancements().getAllAdvancements().forEach(advancement ->
+                    advancement.value().criteria().keySet().forEach(criterion -> event.getPlayer().getAdvancements().revoke(advancement, criterion))
+            );
         }
         if (!keep.contains(KeptLevelData.statistics)) {
             ServerStatsCounter mgr = event.getLevel().getServer().getPlayerList().getPlayerStats(event.getPlayer());
-            mgr.stats.keySet().forEach(stat -> mgr.stats.put(stat, 0));
+            TaskTypeStat.streamAllStats().filter(stat -> mgr.getValue(stat) != 0).forEach(stat -> mgr.setValue(event.getPlayer(), stat, 0));
             mgr.markAllDirty();
             mgr.sendStats(event.getPlayer());
         }

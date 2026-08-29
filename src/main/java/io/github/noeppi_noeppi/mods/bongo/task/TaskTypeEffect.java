@@ -4,14 +4,14 @@ import io.github.noeppi_noeppi.mods.bongo.render.RenderOverlay;
 import io.github.noeppi_noeppi.mods.bongo.util.PotionTextureRenderCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import javax.annotation.Nullable;
 import java.util.stream.Stream;
@@ -21,7 +21,7 @@ public class TaskTypeEffect extends RegistryTaskType<MobEffect> {
     public static final TaskTypeEffect INSTANCE = new TaskTypeEffect();
 
     private TaskTypeEffect() {
-        super(MobEffect.class, ForgeRegistries.MOB_EFFECTS);
+        super(MobEffect.class, BuiltInRegistries.MOB_EFFECT);
     }
 
     @Override
@@ -42,9 +42,9 @@ public class TaskTypeEffect extends RegistryTaskType<MobEffect> {
     @Override
     public Stream<MobEffect> listElements(MinecraftServer server, @Nullable ServerPlayer player) {
         if (player == null) {
-            return ForgeRegistries.MOB_EFFECTS.getValues().stream().filter(effect -> !effect.isInstantenous());
+            return BuiltInRegistries.MOB_EFFECT.stream().filter(effect -> !effect.isInstantenous());
         } else {
-            return player.getActiveEffects().stream().map(MobEffectInstance::getEffect);
+            return player.getActiveEffects().stream().map(effect -> effect.getEffect().value());
         }
     }
 

@@ -1,30 +1,39 @@
 package io.github.noeppi_noeppi.mods.bongo.data;
 
 import io.github.noeppi_noeppi.mods.bongo.Bongo;
+import io.github.noeppi_noeppi.mods.bongo.task.Task;
+
+import java.util.BitSet;
 
 public class TeamCompletion {
-    
-    private final int winningTasks;
-    private final int winningAmount;
+
+    private final BitSet winningTasks;
 
     public TeamCompletion(Bongo bongo, Team team) {
-        int winningTasks = 0;
-        int winningAmount = 0;
-        for (int i = 0; i < 25; i++) {
-            if (bongo.task(i).isWinningTask(team.completed(i), team.locked(i))) {
-                winningTasks |= (1 << i);
-                winningAmount += 1;
+        this(bongo, team, false);
+    }
+
+    private TeamCompletion(Bongo bongo, Team team, boolean includeClaimable) {
+        this.winningTasks = new BitSet(bongo.taskCount());
+        for (int slot = 0; slot < bongo.taskCount(); slot++) {
+            boolean winning = bongo.task(slot).isWinningTask(team.completed(slot), team.locked(slot));
+            boolean claimable = includeClaimable && bongo.task(slot) != Task.EMPTY
+                    && !team.completed(slot) && !team.locked(slot);
+            if (winning || claimable) {
+                this.winningTasks.set(slot);
             }
         }
-        this.winningTasks = winningTasks;
-        this.winningAmount = winningAmount;
     }
-    
+
+    public static TeamCompletion potential(Bongo bongo, Team team) {
+        return new TeamCompletion(bongo, team, true);
+    }
+
     public int count() {
-        return this.winningAmount;
+        return this.winningTasks.cardinality();
     }
-    
+
     public boolean has(int task) {
-        return (this.winningTasks & (1 << (task % 25))) != 0;
+        return task >= 0 && this.winningTasks.get(task);
     }
 }

@@ -3,10 +3,10 @@ package io.github.noeppi_noeppi.mods.bongo;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import io.github.noeppi_noeppi.mods.bongo.compat.MineMentionIntegration;
 import io.github.noeppi_noeppi.mods.bongo.compat.jei.JeiIntegration;
 import io.github.noeppi_noeppi.mods.bongo.config.ClientConfig;
 import io.github.noeppi_noeppi.mods.bongo.data.Team;
+import io.github.noeppi_noeppi.mods.bongo.data.TeamCompletion;
 import io.github.noeppi_noeppi.mods.bongo.data.settings.GameSettings;
 import io.github.noeppi_noeppi.mods.bongo.event.*;
 import io.github.noeppi_noeppi.mods.bongo.network.BongoMessageType;
@@ -15,7 +15,9 @@ import io.github.noeppi_noeppi.mods.bongo.task.TaskType;
 import io.github.noeppi_noeppi.mods.bongo.util.Highlight;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
@@ -28,9 +30,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.ModList;
-import org.moddingx.libx.codec.CodecHelper;
+import net.neoforged.neoforge.common.NeoForge;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -42,6 +42,7 @@ import java.util.stream.Stream;
 public class Bongo extends SavedData {
 
     public static final String ID = BongoMod.getInstance().modid;
+    private static final SavedData.Factory<Bongo> FACTORY = new SavedData.Factory<>(Bongo::new, Bongo::new);
 
     private static Bongo clientInstance;
     private static Minecraft mc = null;
@@ -50,7 +51,7 @@ public class Bongo extends SavedData {
         if (!level.isClientSide) {
             //noinspection resource
             DimensionDataStorage storage = ((ServerLevel) level).getServer().overworld().getDataStorage();
-            Bongo bongo = storage.computeIfAbsent(Bongo::new, Bongo::new, ID);
+            Bongo bongo = storage.computeIfAbsent(FACTORY, ID);
             bongo.level = ((ServerLevel) level).getServer().overworld();
             return bongo;
         } else {
@@ -99,6 +100,7 @@ public class Bongo extends SavedData {
     private long runningSince = 0;
     private long ranUntil = 0;
     private long runningUntil = 0;
+    private long completionSequence = 0;
     private int taskAmountOutOfTime = -1;
     private DyeColor winningTeam;
 
@@ -111,9 +113,7 @@ public class Bongo extends SavedData {
         }
         teams = teamBuilder.build();
         items = new ArrayList<>();
-        for (int i = 0; i < 25; i++) {
-            items.add(Task.EMPTY);
-        }
+        resizeCard(5);
         tooltipPredicate = null;
         active = false;
         running = false;
@@ -121,9 +121,9 @@ public class Bongo extends SavedData {
         winningTeam = null;
     }
     
-    public Bongo(CompoundTag nbt) {
+    public Bongo(CompoundTag nbt, HolderLookup.Provider registries) {
         this();
-        this.load(nbt);
+        this.load(nbt, registries);
     }
     
 
@@ -182,6 +182,7 @@ public class Bongo extends SavedData {
             this.runningUntil = 0;
         }
         this.taskAmountOutOfTime = -1;
+        this.completionSequence = 0;
         Set<UUID> uids = new HashSet<>();
         for (Team team : teams.values()) {
             settings.equipment().equip(team, true);
@@ -192,12 +193,12 @@ public class Bongo extends SavedData {
         }
         if (level != null) {
             BongoPickLevelEvent event = new BongoPickLevelEvent(this, level);
-            MinecraftForge.EVENT_BUS.post(event);
+            NeoForge.EVENT_BUS.post(event);
             ServerLevel gameLevel = event.getLevel();
-            MinecraftForge.EVENT_BUS.post(new BongoStartEvent.Level(this, gameLevel));
+            NeoForge.EVENT_BUS.post(new BongoStartEvent.Level(this, gameLevel));
             level.getServer().getPlayerList().getPlayers().forEach(player -> {
                 if (uids.contains(player.getGameProfile().getId())) {
-                    MinecraftForge.EVENT_BUS.post(new BongoStartEvent.Player(this, gameLevel, player));
+                    NeoForge.EVENT_BUS.post(new BongoStartEvent.Player(this, gameLevel, player));
                 }
             });
             Random random = new Random();
@@ -205,7 +206,7 @@ public class Bongo extends SavedData {
                 List<ServerPlayer> players = level.getServer().getPlayerList().getPlayers().stream().filter(team::hasPlayer).collect(ImmutableList.toImmutableList());
                 if (!players.isEmpty()) {
                     settings.level().teleporter().teleportTeam(this, gameLevel, team, players, BlockPos.ZERO, settings.level().teleportRadius(), random);
-                    MinecraftForge.EVENT_BUS.post(new BongoTeleportedEvent(this, gameLevel, team, settings.level().teleporter(), players));
+                    NeoForge.EVENT_BUS.post(new BongoTeleportedEvent(this, gameLevel, team, settings.level().teleporter(), players));
                 }
             }
         }
@@ -228,11 +229,11 @@ public class Bongo extends SavedData {
         playersInTcMode.clear();
         setChanged(true);
         if (level != null) {
-            MinecraftForge.EVENT_BUS.post(new BongoStopEvent.Level(this, this.level));
+            NeoForge.EVENT_BUS.post(new BongoStopEvent.Level(this, this.level));
             for (UUID uid : uids) {
                 ServerPlayer player = level.getServer().getPlayerList().getPlayer(uid);
                 if (player != null) {
-                    MinecraftForge.EVENT_BUS.post(new BongoStopEvent.Player(this, player.serverLevel(), player));
+                    NeoForge.EVENT_BUS.post(new BongoStopEvent.Player(this, player.serverLevel(), player));
                     updateMentions(player);
                     player.refreshDisplayName();
                     player.refreshTabListName();
@@ -252,28 +253,31 @@ public class Bongo extends SavedData {
 
     @Nonnull
     @Override
-    public CompoundTag save(@Nonnull CompoundTag compound) {
+    public CompoundTag save(@Nonnull CompoundTag compound, @Nonnull HolderLookup.Provider registries) {
         compound.putBoolean("active", active);
         compound.putBoolean("running", running);
         compound.putBoolean("teamWon", teamWon);
         compound.putLong("runningSince", runningSince);
         compound.putLong("ranUntil", ranUntil);
         compound.putLong("runningUntil", runningUntil);
+        compound.putLong("completionSequence", completionSequence);
         compound.putInt("taskAmountOutOfTime", taskAmountOutOfTime);
+        compound.putInt("cardSize", cardSize());
 
         if (winningTeam != null) {
             compound.putInt("winningTeam", winningTeam.ordinal());
         }
 
-        safe(() -> CodecHelper.NBT.write(GameSettings.CODEC, settings)).ifPresent(elem -> compound.put("settings", elem));
+        var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+        safe(() -> GameSettings.CODEC.encodeStart(ops, settings).getOrThrow(IllegalStateException::new)).ifPresent(elem -> compound.put("settings", elem));
 
         for (DyeColor dc : DyeColor.values()) {
-            compound.put("team_" + dc.getSerializedName(), getTeam(dc).serializeNBT());
+            compound.put("team_" + dc.getSerializedName(), getTeam(dc).serializeNBT(registries));
         }
 
         ListTag itemList = new ListTag();
         for (Task item : items) {
-            itemList.add(safe(() -> CodecHelper.NBT.write(Task.CODEC, item)).orElse(StringTag.valueOf("invalid")));
+            itemList.add(safe(() -> Task.CODEC.encodeStart(ops, item).getOrThrow(IllegalStateException::new)).orElseGet(CompoundTag::new));
         }
         compound.put("items", itemList);
 
@@ -288,13 +292,14 @@ public class Bongo extends SavedData {
         return compound;
     }
 
-    public void load(@Nonnull CompoundTag nbt) {
+    public void load(@Nonnull CompoundTag nbt, @Nonnull HolderLookup.Provider registries) {
         active = nbt.getBoolean("active");
         running = nbt.getBoolean("running");
         teamWon = nbt.getBoolean("teamWon");
         runningSince = nbt.getLong("runningSince");
         ranUntil = nbt.getLong("ranUntil");
         runningUntil = nbt.getLong("runningUntil");
+        completionSequence = nbt.getLong("completionSequence");
         taskAmountOutOfTime = nbt.getInt("taskAmountOutOfTime");
         
         if (nbt.contains("winningTeam")) {
@@ -305,12 +310,15 @@ public class Bongo extends SavedData {
         
         settings = GameSettings.DEFAULT;
         if (nbt.contains("settings")) {
-            settings = safe(() -> CodecHelper.NBT.read(GameSettings.CODEC, nbt.get("settings"))).orElse(GameSettings.DEFAULT);
+            var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+            settings = safe(() -> GameSettings.mergeTo(GameSettings.DEFAULT).parse(ops, nbt.get("settings"))
+                    .getOrThrow(IllegalStateException::new)).orElse(GameSettings.DEFAULT);
         }
+        resizeCard(settings.game().size());
         
         for (DyeColor dc : DyeColor.values()) {
             if (nbt.contains("team_" + dc.getSerializedName(), Tag.TAG_COMPOUND)) {
-                getTeam(dc).deserializeNBT(nbt.getCompound("team_" + dc.getSerializedName()));
+                getTeam(dc).deserializeNBT(registries, nbt.getCompound("team_" + dc.getSerializedName()));
             }
         }
 
@@ -323,7 +331,8 @@ public class Bongo extends SavedData {
                     items.set(i, Task.EMPTY);
                 } else {
                     int idx = i;
-                    items.set(i, safe(() -> CodecHelper.NBT.read(Task.CODEC, itemList.get(idx))).orElse(Task.EMPTY));
+                    var ops = registries.createSerializationContext(NbtOps.INSTANCE);
+                    items.set(i, safe(() -> Task.CODEC.parse(ops, itemList.get(idx)).getOrThrow(IllegalStateException::new)).orElse(Task.EMPTY));
                 }
             }
         } else {
@@ -358,11 +367,13 @@ public class Bongo extends SavedData {
         running = false;
         runningSince = 0;
         ranUntil = 0;
+        completionSequence = 0;
         teamWon = false;
         winningTeam = null;
+        settings = GameSettings.DEFAULT;
+        resizeCard(settings.game().size());
         clearItems(true);
         playersInTcMode.clear();
-        settings = GameSettings.DEFAULT;
         setDirty();
     }
 
@@ -372,6 +383,7 @@ public class Bongo extends SavedData {
 
     public void setSettings(GameSettings settings, boolean suppressBingoSync) {
         this.settings = settings == null ? GameSettings.DEFAULT : settings;
+        resizeCard(this.settings.game().size());
         setChanged(suppressBingoSync);
     }
 
@@ -421,7 +433,7 @@ public class Bongo extends SavedData {
                                 }
                             }
                         }
-                        MinecraftForge.EVENT_BUS.post(new BongoTaskEvent(this, serverPlayer.serverLevel(), serverPlayer, task(i)));
+                        NeoForge.EVENT_BUS.post(new BongoTaskEvent(this, serverPlayer.serverLevel(), serverPlayer, task(i)));
                     } else if (state.shouldLock) {
                         team.lock(i);
                         // inverted tasks are completed for everyone if the first player fails it
@@ -432,7 +444,7 @@ public class Bongo extends SavedData {
                                 }
                             }
                         }
-                        MinecraftForge.EVENT_BUS.post(new BongoTaskEvent(this, serverPlayer.serverLevel(), serverPlayer, task(i)));
+                        NeoForge.EVENT_BUS.post(new BongoTaskEvent(this, serverPlayer.serverLevel(), serverPlayer, task(i)));
                     }
                 }
             }
@@ -441,47 +453,68 @@ public class Bongo extends SavedData {
     }
 
     public void checkWin() {
+        if (!running) return;
+
+        List<Team> activeTeams = teams.values().stream().filter(team -> !team.isEmpty()).toList();
+        if (activeTeams.isEmpty()) return;
+
         if (settings.game().time().limited() && System.currentTimeMillis() > runningUntil) {
-            if (taskAmountOutOfTime >= 0) {
-                for (Team team : teams.values()) {
-                    if (team.completion().count() >= taskAmountOutOfTime) {
-                        setWin(team);
-                        return;
-                    }
-                }
-            } else {
-                int max = 0;
-                for (Team team : teams.values()) {
-                    int amount = team.completion().count();
-                    if (amount > max) max = amount;
-                }
-                Team winning = null;
-                for (Team team : teams.values()) {
-                    if (team.completion().count() >= max) {
-                        if (winning == null) {
-                            winning = team;
-                        } else {
-                            taskAmountOutOfTime = Math.min(25, max + 1);
-                            setDirty();
-                            return;
-                        }
-                    }
-                }
-                if (winning == null) {
-                    taskAmountOutOfTime = Math.min(25, max + 1);
-                    setDirty();
-                } else {
-                    setWin(winning);
-                }
-                return;
-            }
+            setWin(selectScoreWinner(activeTeams));
+            return;
         }
-        for (Team team : teams.values()) {
-            if (getSettings().game().winCondition().won(team.completion())) {
+
+        for (Team team : activeTeams) {
+            boolean lockoutMajority = getSettings().game().lockout() && team.completedCount() > taskCount() / 2;
+            if (lockoutMajority || getSettings().game().winCondition().won(team.completion(), cardSize())) {
                 setWin(team);
                 return;
             }
         }
+
+        if (getSettings().game().lockout()) {
+            Team scoreWinner = selectScoreWinner(activeTeams);
+            if (!hasClaimableTasks(activeTeams) || isScoreWinnerGuaranteed(scoreWinner, activeTeams)) {
+                setWin(scoreWinner);
+            }
+        }
+    }
+
+    private Team selectScoreWinner(List<Team> activeTeams) {
+        return LockoutWinner.select(
+                activeTeams,
+                team -> team.completion().count(),
+                Team::lastCompletionSequence,
+                team -> team.color.ordinal()
+        );
+    }
+
+    private boolean hasClaimableTasks(List<Team> activeTeams) {
+        for (int slot = 0; slot < taskCount(); slot++) {
+            if (task(slot) == Task.EMPTY) continue;
+            for (Team team : activeTeams) {
+                if (!team.completed(slot) && !team.locked(slot)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean isScoreWinnerGuaranteed(Team scoreWinner, List<Team> activeTeams) {
+        Map<Team, TeamCompletion> potential = new IdentityHashMap<>();
+        activeTeams.forEach(team -> potential.put(team, TeamCompletion.potential(this, team)));
+        return LockoutWinner.isGuaranteed(
+                scoreWinner,
+                activeTeams,
+                team -> team.completion().count(),
+                team -> potential.get(team).count(),
+                team -> getSettings().game().winCondition().won(potential.get(team), cardSize())
+        );
+    }
+
+    public long nextCompletionSequence() {
+        completionSequence += 1;
+        return completionSequence;
     }
     
     private void setWin(Team team) {
@@ -489,7 +522,7 @@ public class Bongo extends SavedData {
         teamWon = true;
         winningTeam = team.color;
         if (level != null) {
-            MinecraftForge.EVENT_BUS.post(new BongoWinEvent(this, level, team));
+            NeoForge.EVENT_BUS.post(new BongoWinEvent(this, level, team));
         }
         ranUntil = System.currentTimeMillis();
         playersInTcMode.clear();
@@ -541,7 +574,10 @@ public class Bongo extends SavedData {
     }
 
     public void setTasks(List<Task> tasks) {
-        for (int i = 0; i < 25; i++) {
+        if (tasks.size() != taskCount()) {
+            throw new IllegalArgumentException("Expected " + taskCount() + " tasks, got " + tasks.size());
+        }
+        for (int i = 0; i < taskCount(); i++) {
             items.set(i, tasks.get(i));
             if (level != null) {
                 tasks.get(i).sync(level.getServer(), null);
@@ -593,9 +629,6 @@ public class Bongo extends SavedData {
     }
     
     public void updateMentions(ServerPlayer player) {
-        if (ModList.get().isLoaded("minemention")) {
-            MineMentionIntegration.availabilityChange(player);
-        }
     }
     
     public long runningUntil() {
@@ -604,5 +637,19 @@ public class Bongo extends SavedData {
     
     public int tasksForWin() {
         return taskAmountOutOfTime;
+    }
+
+    public int cardSize() {
+        return getSettings().game().size();
+    }
+
+    public int taskCount() {
+        return items.size();
+    }
+
+    private void resizeCard(int size) {
+        int target = size * size;
+        while (items.size() < target) items.add(Task.EMPTY);
+        while (items.size() > target) items.remove(items.size() - 1);
     }
 }

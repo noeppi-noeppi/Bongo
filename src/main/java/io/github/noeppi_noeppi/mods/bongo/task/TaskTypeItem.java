@@ -8,6 +8,8 @@ import io.github.noeppi_noeppi.mods.bongo.util.StackTagReader;
 import io.github.noeppi_noeppi.mods.bongo.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
@@ -16,11 +18,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.registries.ForgeRegistries;
-import org.moddingx.libx.base.BlockBase;
-import org.moddingx.libx.base.ItemBase;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import javax.annotation.Nullable;
 import java.util.Comparator;
@@ -61,21 +60,13 @@ public class TaskTypeItem implements TaskType<ItemStack> {
 
     @Override
     public Comparator<ItemStack> order() {
-        return Comparator.<ItemStack, ResourceLocation>comparing(stack -> ForgeRegistries.ITEMS.getKey(stack.getItem()), Util.COMPARE_RESOURCE).thenComparingInt(ItemStack::getCount);
+        return Comparator.<ItemStack, ResourceLocation>comparing(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()), Util.COMPARE_RESOURCE).thenComparingInt(ItemStack::getCount);
     }
 
     @Override
     public Stream<ItemStack> listElements(MinecraftServer server, @Nullable ServerPlayer player) {
         if (player == null) {
-            return ForgeRegistries.ITEMS.getValues().stream().flatMap(item -> {
-                if (item instanceof ItemBase base) {
-                    return base.makeCreativeTabStacks();
-                } else if (item instanceof BlockItem blockItem && blockItem.getBlock() instanceof BlockBase base) {
-                    return base.makeCreativeTabStacks();
-                } else {
-                    return Stream.of(new ItemStack(item));
-                }
-            }).filter(stack -> !stack.isEmpty());
+            return BuiltInRegistries.ITEM.stream().map(ItemStack::new).filter(stack -> !stack.isEmpty());
         } else {
             return player.getInventory().items.stream().filter(stack -> !stack.isEmpty());
         }
@@ -84,7 +75,7 @@ public class TaskTypeItem implements TaskType<ItemStack> {
     @Override
     public boolean shouldComplete(ServerPlayer player, ItemStack element, ItemStack compare) {
         if (ItemStack.isSameItem(element, compare) && element.getCount() <= compare.getCount()) {
-            return Util.matchesNBT(element.getTag(), compare.getTag());
+            return Util.matchesComponents(element, compare);
         } else {
             return false;
         }
@@ -92,7 +83,7 @@ public class TaskTypeItem implements TaskType<ItemStack> {
 
     @Override
     public void consume(ServerPlayer player, ItemStack element, ItemStack found) {
-        Util.removeItems(player, element.getCount(), stack -> ItemStack.isSameItem(element, stack) && Util.matchesNBT(element.getTag(), stack.getTag()));
+        Util.removeItems(player, element.getCount(), stack -> ItemStack.isSameItem(element, stack) && Util.matchesComponents(element, stack));
     }
 
     @Override

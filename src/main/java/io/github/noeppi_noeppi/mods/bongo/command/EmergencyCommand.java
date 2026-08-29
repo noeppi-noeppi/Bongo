@@ -32,6 +32,7 @@ public class EmergencyCommand implements Command<CommandSourceStack> {
             bongo.getSettings().equipment().giveEmergencyItems(player);
             team.redeemedEmergency(true);
             player.sendSystemMessage(Component.translatable("bongo.cmd.emergency.redeemed"));
+            bongo.checkWin();
         }
         
         return 0;
